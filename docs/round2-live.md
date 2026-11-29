@@ -51,7 +51,7 @@ a second, and between them they cover repeatability, honesty and citations.
 
 | command | time | what it proves |
 |---|---|---|
-| `python -m tests.test_r2` | **1s** | 111 checks on the parts that decide accuracy, honesty and repeatability |
+| `python -m tests.test_r2` | **1s** | 114 checks on the parts that decide accuracy, honesty and repeatability |
 | `python -m src.r2.counts` | **1s** | 30,800 vertices and 48,900 edges by type — deliverable 6 |
 | `python -m src.r2.audit data/results/r2/answers_hidden.jsonl` | **<1s** | every answer held against the arithmetic its own record carries |
 | `python -m src.r2.check <questions> <answers>` | **<1s** | **exits 0 on both halves** — one answer per question, no placeholders, every trace step in the query log |
@@ -68,12 +68,12 @@ showing it:
 
 ```bash
 git clone --depth 1 <this repo> /tmp/judge && cd /tmp/judge
-python -m tests.test_r2                                    # 111/111
+python -m tests.test_r2                                    # 114/114
 python -m src.r2.check <questions_public> data/results/r2/answers_public.jsonl
 python -m src.r2.check <questions_hidden> data/results/r2/answers_hidden.jsonl
 ```
 
-Done on 29 Nov against the tagged commit: 111/111 and rc=0 on both halves from
+Done on 29 Nov against the tagged commit: 114/114 and rc=0 on both halves from
 a clone with no `.env`, no graph connection and no cached anything, because the
 submitted answers and their query logs are committed files and the validator
 reads only those. That is the 15% repeatability criterion tested the way a

@@ -1623,6 +1623,50 @@ more and cannot be checked at all.
 
 This is the first item for a round with quota to spare.
 
+### 2v. The one number a judge would have recomputed differently (29 Nov)
+
+The brief is explicit about `metrics.json`: "Every other number must match the
+per-question values in your answer files. We recompute them from those files,
+and a mismatch counts against repeatability." That check had never actually
+been run from the outside, so it was: every field recomputed independently
+from `answers_*.jsonl`, the way a judge would.
+
+Fifteen of sixteen fields matched exactly on both halves, and every answer's
+trace tokens summed to its stated totals. **`latency_ms_p50` did not.** The
+file said 9901.0 on the public half; `statistics.median` says 10008.5.
+
+Neither is wrong. `_pct` used nearest-rank, which returns an observed value;
+`statistics.median` and `numpy.percentile` interpolate between the two middle
+observations. With 50 questions there is no single middle, so the two
+conventions genuinely differ. But only one of them is the number a judge
+recomputing our file will get, and that is the only property that matters
+here. `_pct` now interpolates, which agrees with `statistics.median` at q=0.50
+and with `numpy.percentile`'s default everywhere.
+
+`metrics.json` was regenerated **for no model calls** -- every figure in it is
+derived from the two answer files, which did not change. Four numbers moved
+(both halves' p50 and p95) and nothing else in the submission did: the answer
+files, the query logs and the graph counts are byte-identical to the previous
+tag.
+
+Two tests hold it: one asserts `_pct` agrees with `statistics.median` at the
+median, the other recomputes the token totals, question counts,
+`not_in_corpus` counts, TigerGraph-step counts and the median latency straight
+from the answer files and compares them against `metrics.json`.
+
+**The lesson is the same one as 2t, pointed at the deliverables instead of the
+code.** Six items were submitted and five of them had been validated by a tool
+we wrote. `metrics.json` was the one we generated and never checked from the
+outside, and it was the one with the discrepancy. A check you wrote and a
+check they will run are not the same check until you have run theirs.
+
+A second pass over the other requirements found nothing: the query logs for
+both halves are committed and line up with the traces, the graph counts are
+committed, `.env.example` lists every key, and locked dependencies were
+already satisfied -- `requirements.lock.txt` pins all 99 resolved packages
+while `requirements.txt` keeps the direct list as floors so an install still
+resolves on a judge's machine. That split was deliberate and is left alone.
+
 ---
 
 ## Where this ended, and what a next round should do
@@ -1631,7 +1675,7 @@ The submission is `main` at the tag `r2-submission`: both halves from one run
 of one code version, `check.py` rc=0 on both, public **93.9%** (44/50 fully
 correct, 49/50 status, citation recall 0.900 / precision 0.945), hidden 50/50
 with a TigerGraph step on every answer. On 29 Nov it was verified from a
-**clean `git clone` with no local state** -- 111 checks and both validators
+**clean `git clone` with no local state** -- 114 checks and both validators
 pass on a fresh copy, which is the form a judge would test it in.
 
 What is worth doing next, in the order the evidence supports:
