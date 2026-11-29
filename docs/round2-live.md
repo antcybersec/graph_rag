@@ -51,7 +51,7 @@ a second, and between them they cover repeatability, honesty and citations.
 
 | command | time | what it proves |
 |---|---|---|
-| `python -m tests.test_r2` | **1s** | 100 checks on the parts that decide accuracy, honesty and repeatability |
+| `python -m tests.test_r2` | **1s** | 111 checks on the parts that decide accuracy, honesty and repeatability |
 | `python -m src.r2.counts` | **1s** | 30,800 vertices and 48,900 edges by type — deliverable 6 |
 | `python -m src.r2.audit data/results/r2/answers_hidden.jsonl` | **<1s** | every answer held against the arithmetic its own record carries |
 | `python -m src.r2.check <questions> <answers>` | **<1s** | **exits 0 on both halves** — one answer per question, no placeholders, every trace step in the query log |
@@ -61,6 +61,24 @@ the deliverable they can run themselves. Run it on **both** files and show both
 exit codes. Do not pipe it through `tail` — the problem list prints *above* the
 summary, and reading it through `tail -3` once produced a confident report of a
 pass on a file that was exiting 1.
+
+**The strongest version of this costs one more command: run them in a fresh
+clone.** Nothing above depends on local state, and saying so is weaker than
+showing it:
+
+```bash
+git clone --depth 1 <this repo> /tmp/judge && cd /tmp/judge
+python -m tests.test_r2                                    # 111/111
+python -m src.r2.check <questions_public> data/results/r2/answers_public.jsonl
+python -m src.r2.check <questions_hidden> data/results/r2/answers_hidden.jsonl
+```
+
+Done on 29 Nov against the tagged commit: 111/111 and rc=0 on both halves from
+a clone with no `.env`, no graph connection and no cached anything, because the
+submitted answers and their query logs are committed files and the validator
+reads only those. That is the 15% repeatability criterion tested the way a
+judge would test it rather than the way we would describe it. Offer it; it is a
+better answer than any sentence about reproducibility.
 
 ---
 
@@ -322,6 +340,50 @@ unreachable; a judge that was grading its own answers because `score.py` read
 `JUDGE_MODEL` before `load_dotenv()`; and a run that was reported as passing
 `check.py` from output that had been truncated by `tail -3`. All three are
 fixed, tested, and written down with the mechanism.
+
+**"Did you stop improving it, or did you run out of time?"** — neither, and
+this is the answer that shows the method rather than describing it.
+
+On submission day, with a fresh 500-call pool and four hours left, the one
+remaining zero in the public half was fixed. `r2-pub-049` came back
+`answered` while its first sentence said the duration could not be
+established -- the honesty error the rubric singles out, and one `audit.py`
+had been reporting in its own words since 23 Nov. The fix is a post-filter:
+if the answer's **own leading clause** refuses, and does not attribute the
+refusal to a source, the status follows the answer.
+
+Because it is a function of text already written, its blast radius was
+measured over the two complete runs on disk -- 200 answer samples, no model
+calls: it changes exactly `r2-pub-049`, in both public draws, and nothing in
+either hidden draw. Gated on one target and three controls for 14 calls, it
+returned 049 0.00 -> 1.00 with the controls holding. Run across both halves,
+it delivered exactly that: **+1.00, no regression attributable to it.**
+
+**It was not shipped.** The run passed both bars set before it ran, and the
+package still came out worse:
+
+| | shipped | the gated run |
+|---|---|---|
+| accuracy | 93.9% | **94.4%** |
+| status correct | **49/50** | 48/50 |
+| citation recall | **0.900** | 0.897 |
+| citation precision | **0.945** | 0.907 |
+
+Weighted as this rubric weights them, +0.20 from accuracy against -0.21 from
+citations and -0.20 from status. Three of the four questions that moved were
+draw noise, and the noise ate the fix. `main` went back to the tagged commit
+and the artifacts were restored byte-identically; the fix is on branch
+`refusal-gate-attribution-aware` with the replay tool that proves its reach.
+
+Two things worth saying out loud about that. **The bar was wrong, not the
+fix**: it was written over accuracy alone, and obeying it would have shipped
+a worse submission -- the same mistake as ranking fixes on their target
+questions without controls, one level up, where the missing control was the
+rest of the rubric. And **nondeterminism, not accuracy, is what now limits
+improvement**: `r2-pub-046` and `r2-pub-050` have each swung a full point
+between draws on questions nobody touched, so a fix worth +1.00 cannot be
+told apart from the noise in a single run. That is the honest reason this
+number stopped moving, and it is a measurement, not an excuse.
 
 ---
 

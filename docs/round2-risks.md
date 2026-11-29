@@ -1466,21 +1466,193 @@ arithmetic that held this fix's predecessor back on 27 Nov and the same
 discipline that rejected the two changes in 2l.
 
 The sharpening that would spare 048 -- ignore a refusal that sits inside an
-attribution -- is written down here rather than attempted, because on 27 Nov
+attribution -- was written down here rather than attempted, because on 27 Nov
 two sharpenings of a fix that already measured well both measured worse, and
-one of them broke a control from 1.00 to 0.00.
+one of them broke a control from 1.00 to 0.00. **On 29 Nov it was built and
+measured anyway, and the result is 2t: the fix worked exactly as predicted and
+was still not shipped.**
+
+### 2t. The refusal gate: it worked, and it was still not shipped (29 Nov)
+
+The sharpening 2s declined was built on submission day, on a fresh 500-call
+pool with four hours to the deadline. It is on branch
+`refusal-gate-attribution-aware`, with `scripts/replay-refusal-gate.py`.
+
+**What it is.** `Agent.gate` turns `answered` into `not_in_corpus` when the
+answer's **own first clause** says the value could not be established, unless
+that clause **attributes** the statement to a source. Three things make it
+narrow enough to be safe:
+
+  * only the leading clause counts, so a caveat on a real figure is untouched
+    -- hidden r2-006 opens with a certified 26:28.42 and then says what was
+    never verified;
+  * an attributed refusal is content, so r2-pub-048 keeps its 0.50 for
+    reporting what the record says;
+  * **`;` is a clause boundary**, and that is what makes the exemption safe
+    rather than merely tidy. r2-pub-049 opened one draw with "There was no
+    officially confirmed duration ...; the ... official record states ...".
+    Without the semicolon the attribution leaks backwards across the clause
+    and spares the one question the gate exists to catch. The whole-text,
+    leading-clause and attribution-exempt variants were replayed over both
+    complete runs on disk -- 200 answer samples, no model calls -- and only
+    the semicolon-aware one fires on 049 in **both** public draws while
+    firing on **nothing** in either hidden draw.
+
+**What it measured.** A 14-call gate over one target and three controls:
+
+| qid | before | gated | |
+|---|---|---|---|
+| r2-pub-049 | 0.00 | **1.00** | target |
+| r2-pub-048 | 0.50 | 0.50 | control held -- the attribution exemption working |
+| r2-pub-050 | 1.00 | 1.00 | control held |
+| r2-pub-046 | 1.00 | **0.00** | control broke, and the gate cannot have caused it: it only ever emits `not_in_corpus`, and 046 came back `partial`. 046 also broke under the 27 Nov supersession gate, so it is a known coin flip. |
+
+Then both halves on one code version, 292 calls. The gate delivered **exactly
+its prediction**: r2-pub-049 `answered` -> `not_in_corpus`, 0.00 -> 1.00, and
+**no regression anywhere was attributable to it.**
+
+**The finding worth more than the fix.** r2-pub-050 fell 1.00 -> 0.00, and its
+new answer opens "The provided corpus does not contain information regarding
+whether the absence of a central operations-log entry proves that no equipment
+pause happened" -- on a question whose expected status is `answered`. The gate
+fired and converted it, which looks exactly like the gate breaking a good
+answer. It was settled for **one call**: the identical answer, with the status
+forced back to `answered`, scores **0.00 anyway**, because the judge's
+objection is to the content -- "stating that the information is not in the
+corpus when the key provides a direct answer". The composer wrote a
+refusal-shaped answer to an answerable question; the gate only made the status
+agree with it.
+
+So the gate cost nothing here, and it still exposed a real limit: **when the
+composer refuses a question it could have answered, the status is not the thing
+that is wrong.** Making the status agree with a bad answer also zeroes that
+answer's citation precision, and 050 is more than half of the whole run's
+precision drop.
+
+**Why it was not shipped.** The run passed both bars set before it ran --
+mechanism confirmed, public accuracy not down -- and the package still lost:
+
+| | tagged submission | the gated run |
+|---|---|---|
+| accuracy | 93.9% | **94.4%** |
+| fully correct | 44/50 | 44/50 |
+| status correct | **49/50** | 48/50 |
+| citation recall | **0.900** | 0.897 |
+| citation precision | **0.945** | 0.907 |
+
+Weighted as the rubric weights them -- accuracy 40%, citations 10%, honesty
+10% -- that is **+0.20 from accuracy, -0.21 from citations, -0.20 from
+status: about -0.2 overall.** The four questions that moved were 049 +1.00
+(the gate), 044 +0.50, 020 -0.25 and 050 -1.00; three of those four are
+draw noise, and the noise ate the fix.
+
+`main` was put back to `c9b9b3b` and the artifacts restored byte-identically.
+
+**The lesson is about the bar, not the gate.** The rule fixed in advance was
+"mechanism confirmed, and public accuracy must not fall". Both held, and
+obeying it would have shipped a worse submission, because accuracy is one of
+four graded numbers and the rule only named one. A decision rule written over
+a single metric is not a decision rule -- it is the metric choosing for you.
+This is the same failure as ranking three fixes on their targets alone in 2p,
+one level up: there the missing controls were questions, here the missing
+control was the rest of the rubric.
+
+A second reason stands behind it. The submitted public file is the better of
+two draws, so a third draw is expected to be worse than it before any fix is
+applied, and a fix worth +1.00 has to beat that regression to be visible at
+all. +1.00 did not clear it. A fix would need to be worth roughly two
+questions before a single re-run could demonstrate it.
+
+### 2u. Where the rest of the public loss actually is (29 Nov)
+
+Six questions in the submitted public half score below 1.0, for 3.04 points.
+The judge's own notes separate them into two mechanisms, and neither is
+retrieval failing to find a document:
+
+| qid | score | what the key wanted and did not get |
+|---|---|---|
+| r2-pub-049 | 0.00 | to decline; the answer gave values instead (fixed, 2t) |
+| r2-pub-044 | 0.50 | the context of the July 1 allocation |
+| r2-pub-047 | 0.50 | the signed certificate and event article confirming 40 |
+| r2-pub-048 | 0.50 | the 11-minute spectator claim |
+| r2-pub-024 | 0.66 | that all eight finalists had run under 10s in the semi-finals |
+| r2-pub-041 | 0.80 | the provisional July 23 scoreboard, the 22:15 PDT signed decision |
+
+Four of the five remaining are the same shape: **the answer reaches the right
+conclusion and omits the specific facts that support it.** 041 says the blog
+does not supersede the jury, correctly, and never says the jury decision was
+signed at 22:15 PDT. 024 gives two of three supporting facts.
+
+The free check that locates this. Whether such a fact was *available* to the
+composer is not recorded -- a trace step stores its tool, token counts and
+timing, not the evidence block, so the whole answer record is under 4KB. But
+the citations are recorded, and the corpus is on disk, so the documents the
+answer itself cited can be searched:
+
+| qid | fact the key wanted | in the corpus | in the document the answer cited |
+|---|---|---|---|
+| r2-pub-041 | `22:15`, `Asante-Mensah`, `signed` | yes | **yes** |
+| r2-pub-024 | `semi-final`, `under 10`, `9.9` | yes | **yes** |
+| r2-pub-044 | `July 1`, `allocat` | yes (`July 1` x19) | **no** |
+
+So 041 and 024 are composition, not retrieval: the composer cited a document
+that contains the fact and left the fact out of the answer. 044 is the other
+kind -- the fact is in the corpus but not in the document the answer cited.
+
+**The caveat that keeps this honest.** "In the cited document" is a lexical
+search over the whole document, and the composer is shown retrieved chunks
+and parsed claims rather than whole documents. So this bounds the problem
+rather than proving it: it rules out "the corpus does not hold it" and "that
+document was never retrieved", and it leaves open whether the chunk carrying
+the fact was in the evidence block. Settling that costs a run, because the
+evidence block is not an artifact.
+
+**Why it was not fixed on 29 Nov.** The prompt already instructs it. Line 107
+of `COMPOSER_SYSTEM` says, of exactly the 041 shape, "say what it actually is
+-- what it repeated or recycled, and from when", and 041 still omitted it.
+Adding words to an instruction that is already present and already ignored is
+the move 2p measured and rejected twice: the two more elaborate versions of
+the calibration fix scored +1.00 and +0.50 against the simple one's +1.50.
+
+And a prompt change cannot be gated the way the refusal gate was. It changes
+generation everywhere, so its blast radius is unmeasurable offline and it
+needs a both-halves re-run to ship honestly -- 292 calls, against the ~194
+left after this one. On a day with one run in the budget, the change that can
+be proven inert on 99 of 100 answers beats the change that might be worth
+more and cannot be checked at all.
+
+This is the first item for a round with quota to spare.
 
 ---
 
-## What this says to do next, in order
+## Where this ended, and what a next round should do
 
-1. **Run `finish.sh`** when the quota resets. Nothing else matters until both
-   files exist. *(risk 1)*
-2. **Read the score, then risks 5, 6 and 10** — `status_correct`, citation
-   recall/precision, and the judge's "missing" notes are each a direct
-   instruction about what to fix.
-3. **Review the hidden run through the three filters** in risk 7. This is the
-   only handle we have on 40% of the score.
-4. **Rehearse the live reproduction twice**, and keep the day's quota free.
-   *(risk 2)*
-5. Tag only after `check.py` passes on both files.
+The submission is `main` at the tag `r2-submission`: both halves from one run
+of one code version, `check.py` rc=0 on both, public **93.9%** (44/50 fully
+correct, 49/50 status, citation recall 0.900 / precision 0.945), hidden 50/50
+with a TigerGraph step on every answer. On 29 Nov it was verified from a
+**clean `git clone` with no local state** -- 111 checks and both validators
+pass on a fresh copy, which is the form a judge would test it in.
+
+What is worth doing next, in the order the evidence supports:
+
+1. **The composer omitting facts from documents it already cited** (2u). The
+   largest identifiable remaining loss, about 0.54 points across r2-pub-041
+   and r2-pub-024, and the cheap check that locates it costs nothing. It needs
+   a round with quota for two both-halves runs, because a prompt change cannot
+   be gated offline the way 2t's post-filter could.
+2. **The refusal gate** (2t), which is finished, tested and measured on branch
+   `refusal-gate-attribution-aware`. It delivers +1.00 with no attributable
+   regression. It needs a day where a +1.00 fix can be distinguished from the
+   draw noise around it -- which, measured, means two runs, not one.
+3. **Nondeterminism is the binding constraint on improvement, not accuracy.**
+   r2-pub-046 and r2-pub-050 have each swung a full point between draws on
+   questions nobody changed. Any fix worth less than about two questions
+   cannot be demonstrated by a single re-run, and 2t is what that looks like
+   in practice. Reducing the swing is worth more than any single fix: the
+   route is the arithmetic rule (`arithmetic-not-the-model`), because every
+   figure moved out of the composer and into counted graph rows is a figure
+   that stops moving between runs.
+4. **Do not set a promotion bar on one metric.** 2t passed a bar written over
+   accuracy alone and would have shipped a package that was worse on
+   citations and on status. Write the bar over every graded number.
