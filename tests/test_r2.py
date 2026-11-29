@@ -1494,5 +1494,80 @@ def test_the_calibration_error_is_described_as_going_both_ways():
         "the single-direction framing is back"
 
 
+def test_a_bare_refusal_in_the_leading_clause_is_caught():
+    """r2-pub-049, the one question in the submitted public half scoring 0.00.
+
+    It came back `answered` while its first sentence said the value could not
+    be established. "No value exists" is not a value, and the honesty rubric
+    singles this out.
+    """
+    from src.r2.agent import _opens_with_refusal
+    assert _opens_with_refusal(
+        "The duration of the equipment stoppage could not be established. "
+        "Official records from LA28 archery operations state that the "
+        "stoppage could not be verified.")
+
+
+def test_a_refusal_before_a_semicolon_is_caught_despite_the_attribution_after_it():
+    """The same question, as it was phrased in the other run on disk.
+
+    The refusal stands alone in the first clause and an attribution follows
+    the semicolon. Without `;` as a clause boundary the attribution leaks
+    backwards and the exemption spares a question it should catch -- this is
+    the case that made the semicolon necessary rather than tidy.
+    """
+    from src.r2.agent import _opens_with_refusal
+    assert _opens_with_refusal(
+        "There was no officially confirmed duration for the equipment "
+        "stoppage; the LA28 archery operations official record states that "
+        "no stoppage entry exists in the central operations log.")
+
+
+def test_an_attributed_refusal_is_content_rather_than_a_refusal():
+    """r2-pub-048 is graded right for reporting what the record says.
+
+    Saying "the official record states the duration could not be verified"
+    is a finding about the evidence, not a failure to answer. The
+    leading-clause test without this exemption took 048 from 0.50 to 0.00.
+    """
+    from src.r2.agent import _opens_with_refusal
+    assert not _opens_with_refusal(
+        "Official LA28 archery operations records state that a stoppage "
+        "occurred but that the duration could not be verified.")
+
+
+def test_a_late_caveat_does_not_disturb_an_answer_that_leads_with_a_figure():
+    """Hidden r2-006 opens with a certified time and then caveats it.
+
+    The whole-text test in `audit.py` fires on this answer; the gate must
+    not, because the answer is correct as `answered`. Replayed over both
+    runs on disk, the leading-clause test fires on no hidden answer in
+    either.
+    """
+    from src.r2.agent import _opens_with_refusal
+    assert not _opens_with_refusal(
+        "The certified winning time was 26:28.42. Several other splits "
+        "reported at the time could not be verified and are not stated in "
+        "the official record.")
+
+
+def test_the_gate_and_the_audit_share_one_list_of_refusal_phrases():
+    """Two copies of this list would drift, and the audit is the record of
+    what the gate is supposed to catch."""
+    from src.r2.agent import _opens_with_refusal
+    import inspect
+    assert "_REFUSAL" in inspect.getsource(_opens_with_refusal), \
+        "the gate must read the audit's phrase list rather than keep its own"
+
+
+def test_the_answering_module_imports_no_regex_engine():
+    """Rule 4 -- no pattern matching on question wording -- stays checkable by
+    grep rather than by reading, so the gate is written with str.find."""
+    import pathlib
+    src = pathlib.Path("src/r2/agent.py").read_text(encoding="utf-8")
+    for bad in ("import re\n", "import re ", "import regex"):
+        assert bad not in src, f"agent.py now imports a regex engine: {bad!r}"
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

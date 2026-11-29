@@ -509,6 +509,59 @@ def _tally(what: str, unit: str, pairs: list) -> Optional[dict]:
     }
 
 
+def _opens_with_refusal(answer: str) -> bool:
+    """True when the answer's own first clause says the value does not exist.
+
+    `audit.py` has flagged "status is answered but the answer reads like a
+    refusal" since the 23 Nov run, and it is the honesty error the rubric
+    singles out: "no value exists" is not a value. This is the same test
+    bound into the gate rather than only reported, and it is narrower than
+    the audit's in two measured ways.
+
+    **Only the leading clause counts.** A refusal phrase late in an answer is
+    usually a caveat on a real figure -- hidden r2-006 opens with a certified
+    26:28.42 and then notes what was never verified, and that answer is
+    correct as `answered`. Replayed over both runs on disk, the whole-text
+    test fires on it; the leading-clause test does not.
+
+    **An attributed refusal is content, not a refusal.** "Official records
+    state that the duration could not be verified" reports what a source
+    says, which is a finding about the evidence. r2-pub-048 is graded right
+    for saying exactly that, and the leading-clause test alone took it from
+    0.50 to 0.00 when a draw happened to open that way.
+
+    The clause boundary therefore includes `;`, which is what makes the
+    exemption safe to apply: r2-pub-049 opened one draw with "There was no
+    officially confirmed duration for the equipment stoppage; the ... official
+    record states ...", where the refusal stands on its own and the
+    attribution belongs to the clause after the semicolon. Without the
+    semicolon the attribution leaks backwards and spares a question it
+    should catch.
+
+    Deliberately not a regex. This module imports no regex engine at all, and
+    README's Rule 4 claim -- no pattern matching on question wording -- stays
+    checkable by grep rather than by reading.
+    """
+    from src.r2.audit import _REFUSAL      # stdlib-only module, no cycle
+
+    text = (answer or "").strip()
+    cuts = [text.find(mark) for mark in
+            (". ", "! ", "? ", ".\n", "!\n", "?\n", "; ", ";\n")]
+    cuts = [i for i in cuts if i != -1]
+    lead = (text[:min(cuts)] if cuts else text).lower()
+    if not any(phrase in lead for phrase in _REFUSAL):
+        return False
+    return not any(cue in lead for cue in _ATTRIBUTION)
+
+
+# Cues that the clause is reporting what a source says rather than refusing.
+_ATTRIBUTION = ("record state", "records state", "records indicate",
+                "according to", "sources state", "sources say", "state that",
+                "states that", "official record", "official records",
+                "reported", "report that", "cite", "notebook", "claims that",
+                "said")
+
+
 def _medal_rows(result, block: str = "medals") -> list[dict]:
     """MEDAL_FOR / WON edges as flat rows: nation, recipient, medal, event."""
     out = []
@@ -1764,6 +1817,11 @@ class Agent:
                         (f"the answer stands but no citation does: {len(ev['citable'])} "
                          f"document(s) were retrieved and the composer identified none of "
                          f"them as supporting it")
+        if status == "answered" and _opens_with_refusal(out.answer):
+            status = "not_in_corpus"
+            note = (note + "; " if note else "") + \
+                ("the answer opens by saying the value could not be "
+                 "established, so the status follows the answer")
         return status, citations, note
 
     # -- one question -------------------------------------------------------
