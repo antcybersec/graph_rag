@@ -1700,10 +1700,12 @@ What is worth doing next, in the order the evidence supports:
    regression. It needs a day where a +1.00 fix can be distinguished from the
    draw noise around it -- which, measured, means two runs, not one.
 3. **Nondeterminism is the binding constraint on improvement, not accuracy.**
-   r2-pub-046 and r2-pub-050 have each swung a full point between draws on
-   questions nobody changed. Any fix worth less than about two questions
-   cannot be demonstrated by a single re-run, and 2t is what that looks like
-   in practice. Reducing the swing is worth more than any single fix: the
+   Measured on 30 Nov over six draws of the same 15 questions (2x): **sd 1.16
+   points**, so a single draw resolves only a fix worth more than ~2.33 points
+   against a remaining pool of 3.04, and a +1.00 fix needs about five draws an
+   arm. The submitted 93.9% is a lucky draw worth about **93.5%** in
+   expectation, and r2-pub-043, 046 and 050 each collapse to 0.00 in some draw
+   while scoring 1.00 in the submission. Reducing the swing is worth more than any single fix: the
    route is the arithmetic rule (`arithmetic-not-the-model`), because every
    figure moved out of the composer and into counted graph rows is a figure
    that stops moving between runs.
@@ -1796,3 +1798,86 @@ Cost: about 36 answering calls plus 15 judge calls, **~51 per draw** against
 every `self.*` assignment in `Agent` is in `__init__` and the only `seen` sets
 are function-local, so no state crosses questions and a 15-question draw is
 per-question equivalent to the full 50.
+
+## 2x. The noise floor, measured at last — and what it says about every fix we rejected — *30 Nov*
+
+Every entry above that ends "cannot be distinguished from the draw noise"
+rested on two anecdotes: r2-pub-046 and r2-pub-050 swinging a full point. On
+30 Nov the deadline moved to 2 December, so the swing was measured properly.
+
+**Method.** The 15 questions of 2w's gate set, answered five more times on the
+unchanged submitted code, scored each time, and pooled with the submitted run:
+six samples per question, ~51 calls a draw, writing only to a scratchpad so the
+submitted answer files were never touched.
+
+| | 018 022 023 028 039 040 | 024 | 041 | 043 | 044 | 046 | 047 | 048 | 049 | 050 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| mean of 6 | **1.00** | 0.65 | 0.81 | 0.83 | 0.67 | 0.83 | 0.47 | 0.67 | 0.17 | 0.67 |
+| swing | 0.00 | **0.07** | 0.50 | 1.00 | 0.50 | 1.00 | 0.50 | 1.00 | 1.00 | 1.00 |
+
+Subset totals: 11.96 (submitted), 12.96, 11.66, 10.46, 10.42, 13.10.
+**Mean 11.76, sd 1.16, range 10.42–13.10.**
+
+### Five things that follow, three of them uncomfortable
+
+1. **A single draw resolves only a fix worth more than ~2.33 points** (2 sd).
+   The entire remaining public pool is 3.04. Resolving a +1.00 fix takes about
+   five draws per arm. This is the number behind every "unprovable in one run"
+   in 2t and 2u, and it is worse than those entries guessed.
+2. **The submitted 93.9% is a mildly lucky draw.** It sits +0.20 above the mean
+   of six on this subset, so the honest expectation of the submitted code is
+   **about 93.5%**. Say that number if a judge asks what a re-run would give.
+3. **Three questions scoring 1.00 in the submission are fragile.** r2-pub-043,
+   046 and 050 each collapsed to 0.00 in at least one draw. The submission is
+   carrying roughly 0.67 points of luck in those three, and no fix is involved.
+4. **r2-pub-049 scored 1.00 once on unchanged code.** Its expected value is
+   0.17, not 0.00. So the refusal gate's measured "+1.00" (2t) was substantially
+   recoverable noise rather than a point the gate created. Rejecting it was
+   right, and this is the number that says so rather than the hunch that did.
+5. **Only r2-pub-024 can be measured in one draw.** Swing 0.07 against
+   0.50–1.00 for every other losing question. It is the single clean
+   experimental endpoint in the whole public set, and any fix should be aimed
+   there first for that reason alone.
+
+### The verification pass, measured against that baseline
+
+Branch `composer-verification-pass`, built the same day, after a ten-call probe
+showed that a critic shown our finished answer and the documents we cited names
+r2-pub-024's omission exactly, catches r2-pub-048's overstatement verbatim, and
+returns nothing at all on three clean controls.
+
+| | result |
+|---|---|
+| r2-pub-024 | **0.65 → 1.00**, outside its whole observed range of 0.60–0.67 |
+| controls 018 022 023 028 039 040 | all held 1.00 |
+| 13-question total | baseline 10.29 ± 0.80 → 10.13, **−0.2 sd: no change** |
+| cost | **3.67 model calls per question against 2.42** |
+
+The 024 result is causally clean, which is rare here: the trace shows
+`llm_check` then `llm_revise`, and the clause the reviser added is the key's
+third fact word for word. One question is not a package, so it is not merged.
+
+**Two measurement mistakes made during this run, both worth keeping.**
+r2-pub-041 and r2-pub-050 came back 0.00 and were briefly read as regressions
+at −4.4 and −1.3 sd. They were not results at all: both records have an empty
+trace and `route: "error"`, because 041 died on a 503 and 050 on a 504.
+`run.py` writes a placeholder `not_in_corpus` for a crashed question, and a
+scorer cannot tell that from an abstention. **Check for an empty trace before
+reading any score as evidence about the code.** And the z-scores themselves
+were over-trusted: a six-sample sd on a bounded, lumpy score says little about
+its tails, so "outside the observed range" is the honest test and "−4.4 sd" is
+not.
+
+### Why it is not merged, and what to change first
+
+Shown the whole evidence bag the composer sees — 22,182 tokens a question — the
+critic found a defect on **1 of 13** questions. The same critic shown only the
+cited documents found them on **6 of 10**. The implementation did not reproduce
+the conditions the probe validated: it diluted the critic.
+
+The branch now narrows the critic's input to `_cited_text()` and skips the pass
+entirely when the citations have no prose behind them — a graph-row answer has
+no document for a reader to compare against — which also removes most of the
++52% call cost. That change is untested against the judge. It needs a fresh
+quota day, five draws an arm, and the bar written over accuracy, status,
+citation recall *and* precision, not over accuracy alone (2t's lesson).
