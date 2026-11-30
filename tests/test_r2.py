@@ -1572,5 +1572,139 @@ def test_the_lock_file_covers_every_direct_dependency():
     assert not uncovered, f"direct dependencies absent from the lock: {uncovered}"
 
 
+
+# --- the verification pass (docs/round2-risks.md 2w) ------------------------
+
+class _ScriptedTrace:
+    """A Trace whose generate() returns canned objects, in order.
+
+    The verification pass is two model calls and a decision between them, so
+    the thing worth testing is the decision, not the model. Records what it
+    was asked so a test can assert the critic never saw a gold answer.
+    """
+
+    def __init__(self, *results):
+        self.results = list(results)
+        self.prompts: list[str] = []
+        self.tools: list[str] = []
+
+    def generate(self, prompt, *, tool, **kwargs):
+        self.prompts.append(prompt)
+        self.tools.append(tool)
+        return self.results.pop(0)
+
+
+def _verify(out, *scripted):
+    from src.r2.agent import Agent
+    tr = _ScriptedTrace(*scripted)
+    ev = {"route": "event_series", "notes": [], "citable": {"Q1": "a title"},
+          "prose": [{"doc_id": "Q1", "title": "a title",
+                     "text": "Because of X and Y. And also Z."}]}
+    return Agent.verify(Agent.__new__(Agent), tr, "why?", ev, out), tr
+
+
+def test_the_critic_sees_the_cited_documents_and_not_the_whole_evidence_bag():
+    """Shown everything retrieved, the same critic found a defect on 1 of 13
+    questions; shown only the cited documents, on 6 of 10. Keep it narrow."""
+    from src.r2.agent import _cited_text
+    ev = {"citable": {"Q1": "t1", "Q2": "t2"},
+          "prose": [{"doc_id": "Q1", "title": "t1", "text": "cited text"},
+                    {"doc_id": "Q9", "title": "t9", "text": "retrieved but not cited"}],
+          "passages": [{"doc_id": "Q2", "title": "t2", "text": "also cited"}]}
+    got = _cited_text(ev, ["Q1", "Q2"])
+    assert "cited text" in got and "also cited" in got
+    assert "not cited" not in got, got
+
+
+def test_nothing_is_checked_when_the_citations_have_no_text_behind_them():
+    """A graph-row answer has no document for a reader to compare against, so
+    the pass skips it rather than spending a call on the evidence dump."""
+    out = Composed(status="answered", answer="JPN, 9 golds.", explanation="e",
+                   citations=["Q1"])
+    from src.r2.agent import Agent
+    tr = _ScriptedTrace()
+    ev = {"route": "medals", "notes": [], "citable": {"Q1": "a title"}}
+    got = Agent.verify(Agent.__new__(Agent), tr, "which?", ev, out)
+    assert got is out
+    assert tr.tools == [], tr.tools
+
+
+def test_a_clean_answer_is_returned_untouched_and_costs_one_call():
+    from src.r2.agent import Review
+    out = Composed(status="answered", answer="Because of X and Y.",
+                   explanation="e", citations=["Q1"])
+    got, tr = _verify(out, Review(defects=[]))
+    assert got.answer == out.answer, got.answer
+    assert got.explanation == "e", got.explanation
+    assert tr.tools == ["llm_check"], tr.tools
+
+
+def test_an_omission_is_revised_in_and_the_status_and_citations_are_kept():
+    """The defect r2-pub-024 lost 0.34 points to: a third reason sitting in
+    the next sentence of the document it had already cited."""
+    from src.r2.agent import Review, Defect
+    out = Composed(status="partial", answer="Because of X and Y.",
+                   explanation="e", citations=["Q1"])
+    got, tr = _verify(
+        out,
+        Review(defects=[Defect(kind="omitted", quote="and also Z",
+                               why_responsive="a third reason")]),
+        Composed(status="answered", answer="Because of X, Y and Z.",
+                 explanation="rewritten", citations=["Q1", "Q2"]))
+    assert got.answer == "Because of X, Y and Z.", got.answer
+    assert got.status == "partial", "the reviser must not move the status"
+    assert got.citations == ["Q1"], "the reviser must not move the citations"
+    assert "omitted" in got.explanation, got.explanation
+    assert tr.tools == ["llm_check", "llm_revise"], tr.tools
+
+
+def test_an_empty_revision_leaves_the_original_answer_standing():
+    from src.r2.agent import Review, Defect
+    out = Composed(status="answered", answer="Because of X.", explanation="e",
+                   citations=["Q1"])
+    got, _ = _verify(
+        out,
+        Review(defects=[Defect(kind="omitted", quote="q", why_responsive="r")]),
+        Composed(status="answered", answer="   ", explanation="", citations=[]))
+    assert got.answer == "Because of X.", got.answer
+
+
+def test_an_empty_answer_is_not_sent_to_the_critic_at_all():
+    out = Composed(status="not_in_corpus", answer="", explanation="e", citations=[])
+    got, tr = _verify(out)
+    assert got is out
+    assert tr.tools == [], tr.tools
+
+
+def test_the_critic_is_told_an_empty_list_is_the_normal_outcome():
+    """A checker that feels obliged to find something will damage the 44
+    public answers that are already right."""
+    from src.r2.agent import CRITIC_SYSTEM
+    low = CRITIC_SYSTEM.lower()
+    assert "do not invent a defect" in low
+    assert "empty list" in low
+    assert "common and correct" in low
+
+
+def test_the_reviser_is_told_not_to_expand_the_answer():
+    from src.r2.agent import REVISE_SYSTEM
+    low = REVISE_SYSTEM.lower()
+    assert "change nothing else" in low
+    assert "not licence to expand" in low
+    assert "same status" in low and "same citations" in low
+
+
+def test_the_critic_never_sees_a_gold_answer_field():
+    """It is shown the question, our answer and our evidence -- nothing else.
+    A checker with the key is not a checker, and Rule 4 forbids it anyway."""
+    from src.r2.agent import Review
+    out = Composed(status="answered", answer="A.", explanation="e", citations=["Q1"])
+    _, tr = _verify(out, Review(defects=[]))
+    sent = tr.prompts[0]
+    assert "QUESTION:" in sent and "ANSWER ALREADY WRITTEN" in sent
+    for forbidden in ("gold", "expected answer", "correct answer", "key:"):
+        assert forbidden not in sent.lower(), forbidden
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

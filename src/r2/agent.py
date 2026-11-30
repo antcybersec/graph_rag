@@ -207,6 +207,16 @@ class Composed(BaseModel):
     enough: bool = True
 
 
+class Defect(BaseModel):
+    kind: str = Field(description="omitted or overstated")
+    quote: str = Field(description="the evidence's own words")
+    why_responsive: str = Field(description="what part of the question this answers")
+
+
+class Review(BaseModel):
+    defects: list[Defect] = Field(default_factory=list)
+
+
 COMPOSER_SYSTEM = """You answer a question using ONLY the evidence block supplied to you. The
 evidence came from a graph database built from a fixed corpus. The corpus is
 the only source of truth: if your own knowledge disagrees with it, the corpus
@@ -385,10 +395,90 @@ stays true.
 """
 
 
+# Why a second pass exists at all, when COMPOSER_SYSTEM already asks for this.
+#
+# It already says "Give every reason the text offers, not only the first one"
+# and "'Lower authority' alone is not an explanation", and
+# test_why_not_says_what_a_rejected_document_recycled_and_when asserts the
+# second one is in there. Both were still violated on the submitted run --
+# r2-pub-024 stopped at two of three reasons with the third in the next
+# sentence of the document it cited, and r2-pub-041 argued from source classes
+# without quoting a single provenance fact. Instructions were present, tested
+# and ignored, so a 201st line of prompt is not the fix (docs/round2-risks.md
+# 2w). What a ten-call probe on 30 Nov did show is that a *separate* pass,
+# shown the finished answer and the same evidence, names the omission on
+# r2-pub-024 exactly and catches r2-pub-048's overstatement verbatim, while
+# finding nothing to say about three clean answers.
+#
+# Writing and checking are different jobs. This splits them.
+CRITIC_SYSTEM = """You check whether an answer used everything the evidence gave it.
+
+You are shown a QUESTION, an ANSWER that was already written, and the EVIDENCE
+that answer was written from. Your only job is to find facts that are stated in
+the evidence, are directly responsive to the question, and are absent from or
+misstated by the answer.
+
+Two kinds of defect to report:
+  omitted     -- the evidence states something the question asked for and the
+                 answer does not say it. A reason the question asked for, one
+                 of several listed items, the date or provenance of a document
+                 whose standing is in question.
+  overstated  -- the answer puts something more definitely than the evidence
+                 does. Evidence saying a value "could not be verified" does not
+                 support an answer saying it was "rejected" or "ruled out", and
+                 evidence saying a report exists does not support an answer
+                 placing that report "in the official record".
+
+Report nothing else. Do not suggest rewording, do not comment on style, do not
+report a fact the evidence does not state, and do not invent a defect in order
+to have something to say: an answer that used everything relevant must come
+back with an empty list, and an empty list is the common and correct outcome.
+Quote the evidence's own words for each defect you report."""
+
+REVISE_SYSTEM = """You correct an answer against defects a checker found in it.
+
+You are shown the QUESTION, the answer as written, the DEFECTS, and the
+EVIDENCE. Apply exactly the corrections the defects call for:
+
+  omitted     -- state the fact, in the evidence's own terms.
+  overstated  -- weaken the claim to what the evidence actually supports. If
+                 the evidence says something could not be verified, say that;
+                 do not say it was rejected, ruled out or disproved.
+
+Change nothing else. Keep every fact the answer already got right, keep its
+wording where no defect touches it, and do not add anything the evidence does
+not state -- a defect list is not licence to expand the answer. If a defect
+asks for something the evidence does not actually support, ignore that defect
+and leave the answer as it was.
+
+Return the whole corrected answer, not a diff. Keep the same status and the
+same citations: you are fixing what the answer says, not what it concluded."""
+
+
 # ---------------------------------------------------------------------------
 # deterministic helpers -- these only ever see graph keys and model-extracted
 # entity names, never the question
 # ---------------------------------------------------------------------------
+
+def _cited_text(ev: dict, citations: list[str]) -> str:
+    """The text of the documents the answer cited, and nothing else.
+
+    The composer is shown everything that was retrieved, which is the right
+    input for writing an answer and the wrong input for checking one: a
+    checker's job is to compare what the answer says against what the
+    documents it leaned on actually say.
+    """
+    want = set(citations) or set(ev.get("citable") or {})
+    seen: set[str] = set()
+    parts: list[str] = []
+    for key in ("prose", "passages"):
+        for p in ev.get(key) or []:
+            doc_id = p.get("doc_id")
+            if doc_id in want and doc_id not in seen and p.get("text"):
+                seen.add(doc_id)
+                parts.append(f"[{doc_id}] {p.get('title', '')}\n{p['text']}")
+    return "\n\n".join(parts)
+
 
 def _narrow(phrase: str, candidates: list[dict], field: str, limit: int = 30) -> list[dict]:
     """Rank graph candidates by how well they match a model-extracted phrase.
@@ -1699,6 +1789,55 @@ class Agent:
                            response_schema=Composed, pipeline="r2_agent",
                            call_type="generation")
 
+    def verify(self, tr: Trace, question: str, ev: dict, out: Composed) -> Composed:
+        """Check the finished answer against its own evidence, and fix it.
+
+        Costs one extra call when the answer is clean, which is the common
+        case, and two when it is not. Only the answer text and the explanation
+        can change: status and citations are decided by `compose` and `gate`,
+        and a reviser that may also move them is a reviser that can turn a
+        correct abstention into a confident one.
+        """
+        if not out.answer.strip():
+            return out
+        shown = _cited_text(ev, out.citations)
+        # No prose behind the citations means there is nothing for a reader of
+        # documents to check, and the whole evidence block in its place is what
+        # made the first version of this useless: shown everything retrieved --
+        # 22,182 tokens a question -- the critic found a defect on 1 of 13,
+        # where the same critic shown only the cited documents found them on 6
+        # of 10 (docs/round2-risks.md 2x). Skip rather than dilute: it costs
+        # nothing and it keeps the pass where it was measured to work.
+        if not shown:
+            return out
+        review = tr.generate(
+            f"QUESTION: {question}\n\nANSWER ALREADY WRITTEN\n"
+            f"======================\n{out.answer}\n\n"
+            f"EVIDENCE THE ANSWER WAS WRITTEN FROM\n"
+            f"====================================\n{shown}",
+            tool="llm_check", system_instruction=CRITIC_SYSTEM,
+            response_schema=Review, pipeline="r2_agent", call_type="generation")
+        if not review.defects:
+            return out
+        found = "\n".join(
+            f"- [{d.kind}] the evidence says: {d.quote}\n"
+            f"  (responsive to: {d.why_responsive})" for d in review.defects)
+        revised = tr.generate(
+            f"QUESTION: {question}\n\nTHE ANSWER AS WRITTEN\n"
+            f"=====================\n{out.answer}\n\n"
+            f"DEFECTS FOUND IN IT\n===================\n{found}\n\n"
+            f"EVIDENCE\n========\n{shown}",
+            tool="llm_revise", system_instruction=REVISE_SYSTEM,
+            response_schema=Composed, pipeline="r2_agent", call_type="generation")
+        if not revised.answer.strip():
+            return out
+        note = f"revised after a check found {len(review.defects)} defect(s): " + \
+               "; ".join(f"{d.kind}" for d in review.defects)
+        return out.model_copy(update={
+            "answer": revised.answer,
+            "explanation": (out.explanation + f" [{note}]").strip(),
+        })
+
     # -- the honesty gate ---------------------------------------------------
 
     def gate(self, out: Composed, ev: dict) -> tuple[str, list[str], str]:
@@ -1818,6 +1957,8 @@ class Agent:
                 "text before reporting the corpus as silent")
             self._text_search(tr, question, plan, ev)
             out = self.compose(tr, question, ev)
+
+        out = self.verify(tr, question, ev, out)
 
         status, citations, gate_note = self.gate(out, ev)
         explanation = out.explanation
