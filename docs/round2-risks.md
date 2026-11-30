@@ -657,6 +657,12 @@ failing.
 
 ## 2j. The one question whose failure is retrieval, not judgement — *26 Nov, unmeasured*
 
+> **Corrected on 30 Nov — see 2w.** This was wrong, and so was 2u where it
+> repeated the claim. r2-pub-044 cited `SYN-LA28-S030`, which carries the
+> July 1 date in its publication line as `2028-07-01`; the grep behind this
+> section searched for `"july 1"` and missed it. No public question fails on
+> retrieval.
+
 Of the six public questions that lost points, `r2-pub-050` is the only one
 whose answer is a sentence the corpus states outright.
 
@@ -1680,11 +1686,15 @@ pass on a fresh copy, which is the form a judge would test it in.
 
 What is worth doing next, in the order the evidence supports:
 
-1. **The composer omitting facts from documents it already cited** (2u). The
-   largest identifiable remaining loss, about 0.54 points across r2-pub-041
-   and r2-pub-024, and the cheap check that locates it costs nothing. It needs
-   a round with quota for two both-halves runs, because a prompt change cannot
-   be gated offline the way 2t's post-filter could.
+1. **The composer omitting facts from documents it already cited** (2w). Not
+   0.54 points across two questions, as 2u estimated: measured properly on
+   30 Nov it is **all 3.04 remaining points across all six**, because no public
+   question fails on retrieval. One composer change — exhaust the facts in the
+   cited documents, and never strengthen a source's hedge into a definite claim
+   — touches every one of them. It is a prompt change, so it cannot be gated
+   offline the way 2t's post-filter could; but it no longer needs a full half,
+   because the 15-question gate in 2w covers 2.70 of the 3.04 points for about
+   51 calls and carries nine controls.
 2. **The refusal gate** (2t), which is finished, tested and measured on branch
    `refusal-gate-attribution-aware`. It delivers +1.00 with no attributable
    regression. It needs a day where a +1.00 fix can be distinguished from the
@@ -1700,3 +1710,89 @@ What is worth doing next, in the order the evidence supports:
 4. **Do not set a promotion bar on one metric.** 2t passed a bar written over
    accuracy alone and would have shipped a package that was worse on
    citations and on status. Write the bar over every graded number.
+
+## 2w. Every remaining public point is lost in the composer, not in retrieval — *30 Nov, measured offline, zero quota*
+
+On 30 Nov the deadline moved to 2 December, so the six public questions that
+lose the remaining **3.04 points** were re-examined properly. The question was
+simple: for each losing question, does the document we *cited* contain the fact
+the key says we missed? If yes the defect is composition; if no it is retrieval.
+
+The answer is unambiguous, and it is not the answer 2j and 2u assumed.
+
+**All six losses cite documents that contain every fact the key asked for.
+Retrieval accounts for none of the 3.04 points.**
+
+| Question | Lost | The fact we missed | Where it was |
+|---|---|---|---|
+| r2-pub-049 | 1.00 | status should be `not_in_corpus` | — (status, not a fact) |
+| r2-pub-048 | 0.50 | the 11-minute claim | `SYN-LA28-S028`, which we cited and quoted: *"Reports of an equipment pause of 11 and 14 minutes could not be verified"* |
+| r2-pub-047 | 0.50 | the signed certificate confirming 40 | `SYN-LA28-S004`, cited: *"40 athletes from 31 nations competed... Two of the 42 registered entries did not start"* |
+| r2-pub-044 | 0.50 | the July 1 allocation context | `SYN-LA28-S030`, cited: *"Published: 2028-07-01... This assignment replaces draft v0.7"* |
+| r2-pub-024 | 0.34 | all eight ran under 10s in the semi-finals | `Q116495917`, cited — the **next sentence** after the one we used |
+| r2-pub-041 | 0.20 | provisional scoreboard, 22:15 signing, Asante-Mensah third | `SYN-LA28-S016` and `SYN-LA28-S031`, both cited, all three facts present |
+
+Two corrections to earlier entries, both from the same cause. 2j called
+r2-pub-044 the one question whose failure is retrieval; 2u repeated it. It is
+not. The grep that produced that claim searched for `"july 1"`, and the
+document writes the date as `2028-07-01`. A second grep missed r2-pub-040's
+`22:15` because the answer rendered it `10:15 PM PDT`, and briefly made a
+correct answer look incomplete. **An offline check that matches on surface form
+will invent defects and hide them in equal measure; normalise dates, numbers
+and number-words before concluding anything from a substring search.**
+
+### The three composer behaviours behind it
+
+1. **Omission.** A fact sits in a document the agent cited, sometimes in the
+   adjacent sentence (024) or in the same sentence it quoted from (048), and
+   the composed answer leaves it out. This is most of the loss.
+2. **Over-assertion.** `SYN-LA28-S028` says a pause *"could not be verified"*
+   and that the check *"could neither confirm nor rule out"* one. Our 048
+   answer upgraded that to official records that *"specifically cite and
+   reject"* the claims, and our 049 answer placed the 11- and 14-minute reports
+   *"in the official record"*. The composer strengthens hedged source language
+   into definite claims.
+3. **Arguing from metadata instead of content.** On 041 the answer reached the
+   right verdict by reasoning about source *classes* — "an official, final
+   decision" versus "an unverified witness report of lower authority" — and
+   never quoted the provenance facts that make the verdict checkable. The key
+   wanted the facts. Reasoning about which source wins is not the same as
+   saying what the winning source says.
+
+### What this changes
+
+- **Spend nothing on retrieval.** It is not the bottleneck and we can now
+  demonstrate that question by question, which is a better answer to "how good
+  is your retrieval?" than any aggregate number.
+- **The refusal gate (2t) treated a symptom.** 049's status was wrong because
+  the composer had asserted numbers the document did not support; the gate
+  corrected the status and left the assertion. That is consistent with the gate
+  delivering +1.00 on accuracy while *lowering* citation precision.
+- **One fix, five questions.** A composer that is required to exhaust the facts
+  in the documents it cites, and to preserve the modality of the source
+  (`could not be verified` must not become `rejected`), is one change touching
+  048, 047, 044, 024, 041 — and 049 through its cause rather than its symptom.
+
+### The cheap gate this unlocks
+
+A fix here is a prompt change, so it cannot be replayed offline the way 2t's
+post-filter could (`gate-before-merge`, lesson 6). But it no longer needs a
+full half. Scoring the public set costs one judge call per record, and
+`run.py --only` answers any subset, so the gate is a **15-question set**:
+
+```
+tigergraph steps >= 10 and citations <= 2   -> 14 questions, plus r2-pub-024
+```
+
+Those 15 hold **2.70 of the 3.04** remaining points. The other 35 are all at
+full marks. Nine of the 15 currently score 1.00 and are therefore controls
+rather than targets — the structure `gate-before-merge` lesson 2 demands, and
+here it falls out of the data instead of being chosen. r2-pub-046 and
+r2-pub-050, the two questions known to swing a full point between draws, are
+both in the set, so a repeat of the set measures the fix and the noise at once.
+
+Cost: about 36 answering calls plus 15 judge calls, **~51 per draw** against
+171 for the public half and 292 for both. Verified safe to run this way:
+every `self.*` assignment in `Agent` is in `__init__` and the only `seen` sets
+are function-local, so no state crosses questions and a 15-question draw is
+per-question equivalent to the full 50.
