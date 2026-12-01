@@ -2077,3 +2077,41 @@ best-understood unspent point on the board.
 > offline check (2p's `coverage_check` rule that would have fired zero times,
 > 2w's surface-form grep, this). The replay is cheap and the paragraph is
 > persuasive; run the replay first.
+
+### 2aa. Quota stopped being the constraint, and the verification pass died anyway (1 Dec)
+
+TigerGraph DevRel supplied a paid key on 1 Dec, capped at $50. The submitted
+public half costs **$0.057** to answer and about $0.01 to score, so the cap is
+roughly 600 full runs. Every decision in 2p through 2y was shaped by a 500-call
+daily pool, and that pool stopped mattering.
+
+It changed one conclusion and confirmed another.
+
+**What it did not rescue.** With cost gone, the limit on the verification pass
+of 2x is statistical power, and that was never a quota problem. Its measured
+effect is +0.35 accuracy points -- one question, r2-pub-024, moving 0.65 to
+1.00. The draw-to-draw sd of a full public half is about 0.70 points (2y).
+Resolving a 0.35-point effect against a 0.70-point sd at two standard errors
+needs **about 32 draws per arm**: $4.48, and **24.5 hours of wall clock** at
+~23 minutes a draw, sequential because TigerGraph is already holding 5.97 GB
+of its 7.75 GB limit and a second answering process risks an OOM that would
+take the database down mid-run. The submission form arrives 2 Dec.
+
+So the pass stays on its branch for a second and better reason than 2y's
+price list: **it is not measurable in the time available, at any cost.** A fix
+worth one question in fifty cannot be told from noise by any number of runs we
+can actually complete, and merging it on the strength of a mechanism we like
+is what 2p and 2t were about. The branch keeps it with its 124 tests, including
+the one proving it cannot move status or citations.
+
+**What the key does buy** is the pre-registered run of 2y, properly powered:
+five full 50-question draws of the submitted code rather than one, which turns
+the repeatability disclosure from an extrapolation off 11 hard questions into a
+direct measurement of all four graded numbers on the whole half. That is ~$0.35
+and about two hours, and it is the one thing on the board whose value does not
+depend on winning an argument about noise.
+
+**On spending it responsibly**, since the key is capped and shared: pacing is
+cut from 4.5s to 0.6s between calls for measurement runs, which only shortens
+sleeps; no run is launched without a record count and a cost line; and nothing
+loops unattended.
