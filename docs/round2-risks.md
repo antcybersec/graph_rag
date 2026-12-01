@@ -2115,3 +2115,30 @@ depend on winning an argument about noise.
 cut from 4.5s to 0.6s between calls for measurement runs, which only shortens
 sleeps; no run is launched without a record count and a cost line; and nothing
 loops unattended.
+
+> **Corrected within the hour, by the first draw.** The 24.5-hour figure above
+> is wrong, and it was wrong because it priced wall clock at free-tier latency.
+> On the paid key a question takes a **median 2.86s against the submitted run's
+> 10.0s**: the first full 50-question draw answered in **2.9 minutes** and
+> scored in 62 more, for **about 4 minutes a draw**, at $0.0559 and with no
+> provider crashes. Thirty-two draws an arm is therefore ~2.1 hours an arm and
+> ~4.3 hours for both, not 24.5 -- an overnight job, not an impossible one.
+>
+> So the verification pass is measurable after all, and the honest reason to
+> gate it is that 2x measured the *unnarrowed* critic. The narrowed one, which
+> found defects on 6 of 10 questions in the probe against 1 of 13 when shown
+> the whole evidence bag, has never been run against the judge. Its effect
+> might be +0.35 points and might be several times that, and guessing which is
+> exactly what the last week was spent learning not to do. The plan is a pilot
+> of ten draws an arm -- 80 minutes, $1.40, resolving anything above ~0.6
+> points -- and an extension to 32 an arm only if the pilot's point estimate
+> and all four metrics justify it.
+>
+> **A second thing the latency finding changes.** `latency_ms_avg` in the
+> submitted `metrics.json` is 18.2s with a 10.0s median, and the README already
+> explains that most of it is `LLM_MIN_INTERVAL_SEC` pacing and how to subtract
+> it. On the paid key the same code runs at a 2.86s median. That is a 3.5x
+> better efficiency figure available for the price of a re-run, against 2y's
+> expected cost of about 0.8 status questions -- a genuine trade rather than an
+> obvious one, and one to decide with the measured distribution in hand rather
+> than now.
