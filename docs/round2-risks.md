@@ -1563,11 +1563,22 @@ This is the same failure as ranking three fixes on their targets alone in 2p,
 one level up: there the missing controls were questions, here the missing
 control was the rest of the rubric.
 
-A second reason stands behind it. The submitted public file is the better of
-two draws, so a third draw is expected to be worse than it before any fix is
-applied, and a fix worth +1.00 has to beat that regression to be visible at
-all. +1.00 did not clear it. A fix would need to be worth roughly two
-questions before a single re-run could demonstrate it.
+A second reason stands behind it: a fix worth +1.00 has to beat the draw-to-
+draw swing to be visible at all, and +1.00 did not clear it. A fix would need
+to be worth roughly two questions before a single re-run could demonstrate it.
+
+> **Corrected on 1 Dec.** This paragraph used to open "the submitted public
+> file is the better of two draws, so a third draw is expected to be worse than
+> it before any fix is applied." That is wrong, and it was wrong in a direction
+> that flattered nobody -- it accused the submission of a selection bias it
+> does not have. The two runs it referred to are 92.3% (27 Nov) and 93.9%
+> (28 Nov), and **2q above says plainly that they are different code versions**,
+> before and after the calibration fix. They are not two draws of one system,
+> so the better of them is not a cherry-pick; the submitted file is a single
+> draw of a single version. 2y measures what a re-run of *that* version
+> actually does, and finds its accuracy sitting on the mean rather than above
+> it. The reasoning that leaned on this -- that a fix must beat a built-in
+> regression -- survives on the swing alone, which 2x measured directly.
 
 ### 2u. Where the rest of the public loss actually is (29 Nov)
 
@@ -1881,3 +1892,85 @@ no document for a reader to compare against — which also removes most of the
 +52% call cost. That change is untested against the judge. It needs a fresh
 quota day, five draws an arm, and the bar written over accuracy, status,
 citation recall *and* precision, not over accuracy alone (2t's lesson).
+
+### 2y. The submission is a favourable draw on two of the four graded numbers, and re-tagging therefore has a price (1 Dec)
+
+2x measured the draw-to-draw swing in **accuracy** and stopped there. That was
+2t's mistake repeated one level down: accuracy is one of four numbers the brief
+grades, and a swing measured in one of them says nothing about the other three.
+Re-reading the same six runs for all four costs no quota at all.
+
+**Method.** Six runs of the submitted code over the 15 questions that hold all
+3.04 remaining public points: the submitted file plus the five draws of 2x.
+Four of the 15 are dropped, because a provider 5xx left them with an empty
+trace in at least one run (043 in draw 2, 047 in draws 3 and 5, 046 and 049 in
+draw 5), and a crashed question is not a result -- scoring runs over different
+question sets is exactly what manufactured the phantom -4.4 sd regression of
+2x. That leaves **11 questions that ran in all six**, which is the only set on
+which the six runs are comparable.
+
+| run | accuracy /11 | citation recall | citation precision | status correct |
+|---|---|---|---|---|
+| **submitted** | **9.46** | **0.817** | **1.000** | **11/11** |
+| draw 1 | 10.16 | 0.850 | 0.955 | 11/11 |
+| draw 2 | 9.66 | 0.817 | 0.955 | 10/11 |
+| draw 3 | 8.46 | 0.783 | 0.955 | 9/11 |
+| draw 4 | 8.92 | 0.783 | 0.848 | 10/11 |
+| draw 5 | 10.10 | 0.850 | 0.924 | 10/11 |
+| | | | | |
+| mean | 9.46 | 0.817 | 0.939 | 10.17/11 |
+| sd | 0.67 | 0.030 | 0.051 | 0.75 |
+| submitted beats | 2 of 5 | 2 of 5 | **5 of 5** | **4 of 5** |
+
+**Accuracy is not the lucky part.** The submitted run's accuracy on these 11
+questions is 9.46 against a mean of 9.46 -- the mean exactly, and below three
+of the five re-runs. 2x's claim that "the submitted 93.9% is a lucky draw worth
+about 93.5% in expectation" came from totals over per-run question sets of
+different sizes, and it does not survive the common-set comparison. **93.9% is
+a fair central estimate for accuracy.** Citation recall is likewise dead on its
+mean.
+
+**Two of the four are genuinely favourable, and they are the two nobody was
+watching.** Citation precision came out at 1.000, better than all five re-runs
+and 0.061 above the mean, and status correctness at 11/11, better than four of
+five. Both are cases of the same mechanism: on a question where the composer
+sometimes names an extra document or sometimes abstains, the submitted run
+happened to take the clean branch every time. 050 abstains in two of five
+re-runs and answers correctly in the submission; 046 flips out of
+`not_in_corpus` once and scores 0.00 when it does; 039 cites one document in
+the submission and two in all five re-runs.
+
+Scaled to the full 50 -- and this is an extrapolation from 11 questions, not a
+measurement, since the other 39 are at full marks and much steadier -- a judge
+re-running the submitted code should expect accuracy near the reported 93.9%,
+**about 48/50 status rather than 49/50, and citation precision near 0.93 rather
+than 0.945.**
+
+**What this costs us, and it is the useful part.** Promoting any change
+requires a fresh both-halves run, and a fresh run resamples all four numbers,
+not just the one the change was built to move. The expected price of resampling
+is roughly **-0.8 status questions and -0.013 citation precision for zero
+expected accuracy gain.** Weighted by the brief -- accuracy 40%, citations 10%,
+honesty 10% -- that is a real debit, and a change has to beat it before the run
+is worth making at all. The verification pass of 2x is worth +0.35 accuracy
+points on a single question. **It does not clear the bar, so it is not merged
+and the banked submission stands.** The branch keeps it, tested, for a round
+that starts from a clean sheet.
+
+This is the same lesson as 2t and 2p, arrived at from the third direction: a
+decision rule has to be written over every number that is graded, and "re-run
+and see" is itself an action with a cost, not a free look.
+
+**Pre-registered, before the run (so it cannot be fitted afterwards).** One
+full 50-question public re-run of the submitted code, scored, is worth its ~171
+calls purely as a repeatability measurement: it is precisely what a judge who
+re-runs will compute, and we would rather know it and publish it than be told
+it. Fixed in advance:
+
+1. The run is **for measurement and disclosure only.** The banked public and
+   hidden files are not replaced, whatever it scores -- higher or lower.
+2. Its figures go into the README as the measured spread, **whichever way they
+   fall.** Reporting the better of two runs as "the" result is the dishonesty
+   the brief's 10% is there to catch, and having written this down first is
+   what makes the disclosure worth anything.
+3. It is one draw, so it is reported as one draw, with the sd above beside it.
