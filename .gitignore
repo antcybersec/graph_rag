@@ -2,6 +2,10 @@
 __pycache__/
 *.pyc
 .env
+# Any copy of .env is a copy of the secrets in it. .env.example stays tracked
+# because it holds key names and no values.
+.env.*
+!.env.example
 data/corpus/*
 data/questions/*
 data/results/*
