@@ -2027,3 +2027,53 @@ particular trades recall against precision -- the exact trade that made the
 refusal gate of 2t a net loss. Measuring it properly needs its own quota day
 and a bar written over both halves of the citation metric. Recorded here as the
 best-understood unspent point on the board.
+
+> **Corrected the same day, by the check 2z said to run.** Both mechanisms
+> above were written up as cheap and deterministic. Replaying them over the
+> committed answers -- free, no quota -- shows neither is.
+>
+> **(a) is not a one-condition change; it is a trap.** The proposed condition,
+> `entries > len(citations)`, fires on **24 of 50 public questions and 23 of 50
+> hidden**, and recovers a gold document on three of them. On the other 21 the
+> key wants a single document while the arithmetic counted 10, 44 or 478, so
+> substituting the counted set would cite 478 documents for a question whose
+> gold is one. Precision would collapse across half the submission to recover
+> four documents. The existing "cited nothing" condition and the 25-document
+> bound are not an oversight -- they are the reason this has not already
+> happened, because when the composer cites nothing there is no precision to
+> lose, and when it cites one correct document there is everything to lose.
+>
+> The key's own convention is what settles it. r2-pub-005 ("which Ron Howard
+> films before 1995") has gold = the 4 films that match, out of 7 scanned.
+> r2-pub-025 ("which event had the fewest nations") has gold = 1, out of 18
+> scanned. Gold is the documents supporting the stated answer. **r2-pub-017,
+> which lists all five candidates, is the outlier among 48 -- not a defect in
+> our citation set**, and a rule fitted to it would be a rule fitted to the
+> public key.
+>
+> **(b) trades at a worse rate than it buys.** All ten evidence-route questions
+> are in the 15 that have six runs, so the union of their citations across
+> those runs is a lower bound on what the composer ever thought citable. Taking
+> the union -- the most generous version of "cite what you weighed" -- moves
+> recall on that route from 0.600 to **0.720** and precision from **1.000 to
+> 0.818**. Both numbers are inside the same 10%, and the trade is net negative,
+> which is 2t's refusal gate again in a different costume.
+>
+> It also corrects the claim above that "neither is retrieval". **Seven of the
+> 25 gold documents on that route are cited in none of the six runs** -- 050's
+> volunteer notebook and voice note among them -- so they were most likely
+> never retrieved, and that part of the citation loss is a retrieval gap after
+> all, not a selection one. 2w's "zero of the remaining points are retrieval"
+> was measured over *accuracy*, and does not transfer to citations.
+>
+> **What stands.** The under-citation on the evidence route is real: mean gold
+> 2.5 documents, mean cited 1.5, and not one non-gold document cited anywhere
+> on the route. There is genuine headroom. But the cheap version of taking it
+> loses more precision than it gains recall, and the honest size of the prize
+> is smaller than the paragraph above claimed. Recorded as understood, not as
+> ready.
+>
+> Third time this project that a convincing paragraph has failed its first
+> offline check (2p's `coverage_check` rule that would have fired zero times,
+> 2w's surface-form grep, this). The replay is cheap and the paragraph is
+> persuasive; run the replay first.
