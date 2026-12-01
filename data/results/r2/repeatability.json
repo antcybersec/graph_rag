@@ -1,0 +1,316 @@
+{
+  "what": "Run-to-run spread of the submitted code. The submitted answer files are ONE run; these are independent re-runs of the same code over the same graph, to state how much a re-run moves. The submitted files are not replaced by any of them -- the rule was fixed before the runs, see docs/round2-risks.md 2y.",
+  "code_version": "7cc70c72b0da1115d9993091866e53d8da1c65a7",
+  "answering_code": "src/ is byte-identical to tag r2-submission (commit aa84316) at every commit these draws spanned -- only docs changed -- so all draws ran the submitted answering code. Verify with: git diff --stat r2-submission src/",
+  "draws": 15,
+  "questions_per_draw": 50,
+  "provider_crashes": 0,
+  "submitted_run": {
+    "accuracy_pct": 93.9,
+    "latency_ms_avg": 18216.1,
+    "latency_ms_p95": 47528.4,
+    "note": "free-tier key, with LLM_MIN_INTERVAL_SEC=4.5 pacing"
+  },
+  "rerun_spread": {
+    "accuracy_pct": {
+      "mean": 92.04,
+      "min": 89.5,
+      "max": 95.1,
+      "sd": 1.6923
+    },
+    "status_correct": {
+      "mean": 47.0667,
+      "min": 46,
+      "max": 48,
+      "sd": 0.7037
+    },
+    "citation_recall": {
+      "mean": 0.9027,
+      "min": 0.876,
+      "max": 0.92,
+      "sd": 0.0152
+    },
+    "citation_precision": {
+      "mean": 0.9321,
+      "min": 0.9,
+      "max": 0.945,
+      "sd": 0.0135
+    },
+    "latency_ms_avg": {
+      "mean": 4577.2733,
+      "min": 3444.9,
+      "max": 7720.5,
+      "sd": 1332.6786
+    },
+    "latency_ms_p95": {
+      "mean": 7597.7333,
+      "min": 4789.6,
+      "max": 13779.8,
+      "sd": 2496.3013
+    },
+    "llm_calls_per_question_avg": {
+      "mean": 2.4373,
+      "min": 2.38,
+      "max": 2.5,
+      "sd": 0.0353
+    },
+    "cost_usd_per_question": {
+      "mean": 0.0011,
+      "min": 0.00109,
+      "max": 0.00119,
+      "sd": 0.0
+    }
+  },
+  "bit_identical_across_all_draws": {
+    "questions_compared": 50,
+    "status": 45,
+    "citations": 32,
+    "route": 46,
+    "computed": 42,
+    "answer": 0
+  },
+  "per_draw": [
+    {
+      "draw": "draw-1.jsonl",
+      "accuracy_pct": 92.6,
+      "status_correct": 47,
+      "citation_recall": 0.905,
+      "citation_precision": 0.945,
+      "latency_ms_avg": 3497.2,
+      "latency_ms_p50": 2859.5,
+      "latency_ms_p95": 6814.8,
+      "llm_calls_per_question_avg": 2.44,
+      "tokens_per_question_avg": 10234.9,
+      "cost_usd_per_question": 0.00112,
+      "total_run_time_s": 175
+    },
+    {
+      "draw": "draw-2.jsonl",
+      "accuracy_pct": 94.3,
+      "status_correct": 48,
+      "citation_recall": 0.898,
+      "citation_precision": 0.94,
+      "latency_ms_avg": 7720.5,
+      "latency_ms_p50": 3340.0,
+      "latency_ms_p95": 13779.8,
+      "llm_calls_per_question_avg": 2.46,
+      "tokens_per_question_avg": 10799.1,
+      "cost_usd_per_question": 0.00119,
+      "total_run_time_s": 386
+    },
+    {
+      "draw": "draw-3.jsonl",
+      "accuracy_pct": 92.1,
+      "status_correct": 48,
+      "citation_recall": 0.876,
+      "citation_precision": 0.929,
+      "latency_ms_avg": 3449.2,
+      "latency_ms_p50": 2923.5,
+      "latency_ms_p95": 5693.7,
+      "llm_calls_per_question_avg": 2.38,
+      "tokens_per_question_avg": 10056.6,
+      "cost_usd_per_question": 0.00109,
+      "total_run_time_s": 173
+    },
+    {
+      "draw": "draw-4.jsonl",
+      "accuracy_pct": 90.8,
+      "status_correct": 47,
+      "citation_recall": 0.919,
+      "citation_precision": 0.935,
+      "latency_ms_avg": 5713.9,
+      "latency_ms_p50": 3608.0,
+      "latency_ms_p95": 6321.1,
+      "llm_calls_per_question_avg": 2.42,
+      "tokens_per_question_avg": 10176.6,
+      "cost_usd_per_question": 0.0011,
+      "total_run_time_s": 286
+    },
+    {
+      "draw": "draw-5.jsonl",
+      "accuracy_pct": 93.0,
+      "status_correct": 48,
+      "citation_recall": 0.902,
+      "citation_precision": 0.945,
+      "latency_ms_avg": 3495.9,
+      "latency_ms_p50": 3117.5,
+      "latency_ms_p95": 5120.6,
+      "llm_calls_per_question_avg": 2.42,
+      "tokens_per_question_avg": 10187.2,
+      "cost_usd_per_question": 0.00111,
+      "total_run_time_s": 175
+    },
+    {
+      "draw": "draw-6.jsonl",
+      "accuracy_pct": 93.6,
+      "status_correct": 47,
+      "citation_recall": 0.897,
+      "citation_precision": 0.935,
+      "latency_ms_avg": 3444.9,
+      "latency_ms_p50": 2969.0,
+      "latency_ms_p95": 5135.2,
+      "llm_calls_per_question_avg": 2.44,
+      "tokens_per_question_avg": 10310.4,
+      "cost_usd_per_question": 0.00112,
+      "total_run_time_s": 172
+    },
+    {
+      "draw": "draw-7.jsonl",
+      "accuracy_pct": 91.0,
+      "status_correct": 47,
+      "citation_recall": 0.909,
+      "citation_precision": 0.935,
+      "latency_ms_avg": 5490.1,
+      "latency_ms_p50": 3021.5,
+      "latency_ms_p95": 9237.0,
+      "llm_calls_per_question_avg": 2.38,
+      "tokens_per_question_avg": 10120.1,
+      "cost_usd_per_question": 0.0011,
+      "total_run_time_s": 274
+    },
+    {
+      "draw": "draw-8.jsonl",
+      "accuracy_pct": 89.5,
+      "status_correct": 46,
+      "citation_recall": 0.892,
+      "citation_precision": 0.905,
+      "latency_ms_avg": 5818.7,
+      "latency_ms_p50": 3334.0,
+      "latency_ms_p95": 10450.8,
+      "llm_calls_per_question_avg": 2.5,
+      "tokens_per_question_avg": 10848.5,
+      "cost_usd_per_question": 0.00119,
+      "total_run_time_s": 291
+    },
+    {
+      "draw": "draw-9.jsonl",
+      "accuracy_pct": 92.9,
+      "status_correct": 47,
+      "citation_recall": 0.883,
+      "citation_precision": 0.9,
+      "latency_ms_avg": 6483.1,
+      "latency_ms_p50": 3309.0,
+      "latency_ms_p95": 10383.2,
+      "llm_calls_per_question_avg": 2.46,
+      "tokens_per_question_avg": 10370.7,
+      "cost_usd_per_question": 0.00112,
+      "total_run_time_s": 324
+    },
+    {
+      "draw": "draw-10.jsonl",
+      "accuracy_pct": 89.8,
+      "status_correct": 46,
+      "citation_recall": 0.92,
+      "citation_precision": 0.928,
+      "latency_ms_avg": 3530.6,
+      "latency_ms_p50": 3129.5,
+      "latency_ms_p95": 4789.6,
+      "llm_calls_per_question_avg": 2.4,
+      "tokens_per_question_avg": 10001.4,
+      "cost_usd_per_question": 0.00109,
+      "total_run_time_s": 176
+    },
+    {
+      "draw": "draw-11.jsonl",
+      "accuracy_pct": 95.1,
+      "status_correct": 48,
+      "citation_recall": 0.877,
+      "citation_precision": 0.924,
+      "latency_ms_avg": 3905.9,
+      "latency_ms_p50": 3151.5,
+      "latency_ms_p95": 6461.1,
+      "llm_calls_per_question_avg": 2.42,
+      "tokens_per_question_avg": 10142.3,
+      "cost_usd_per_question": 0.0011,
+      "total_run_time_s": 195
+    },
+    {
+      "draw": "draw-12.jsonl",
+      "accuracy_pct": 90.5,
+      "status_correct": 46,
+      "citation_recall": 0.919,
+      "citation_precision": 0.939,
+      "latency_ms_avg": 4037.5,
+      "latency_ms_p50": 3560.5,
+      "latency_ms_p95": 7614.5,
+      "llm_calls_per_question_avg": 2.48,
+      "tokens_per_question_avg": 10232.9,
+      "cost_usd_per_question": 0.00111,
+      "total_run_time_s": 202
+    },
+    {
+      "draw": "draw-13.jsonl",
+      "accuracy_pct": 93.0,
+      "status_correct": 47,
+      "citation_recall": 0.914,
+      "citation_precision": 0.943,
+      "latency_ms_avg": 3971.6,
+      "latency_ms_p50": 3531.5,
+      "latency_ms_p95": 7306.8,
+      "llm_calls_per_question_avg": 2.44,
+      "tokens_per_question_avg": 10494.6,
+      "cost_usd_per_question": 0.00114,
+      "total_run_time_s": 198
+    },
+    {
+      "draw": "draw-14.jsonl",
+      "accuracy_pct": 92.3,
+      "status_correct": 47,
+      "citation_recall": 0.914,
+      "citation_precision": 0.94,
+      "latency_ms_avg": 4182.0,
+      "latency_ms_p50": 3386.5,
+      "latency_ms_p95": 8663.7,
+      "llm_calls_per_question_avg": 2.44,
+      "tokens_per_question_avg": 10362.2,
+      "cost_usd_per_question": 0.00113,
+      "total_run_time_s": 209
+    },
+    {
+      "draw": "draw-15.jsonl",
+      "accuracy_pct": 90.1,
+      "status_correct": 47,
+      "citation_recall": 0.915,
+      "citation_precision": 0.938,
+      "latency_ms_avg": 3918.0,
+      "latency_ms_p50": 3500.5,
+      "latency_ms_p95": 6194.1,
+      "llm_calls_per_question_avg": 2.48,
+      "tokens_per_question_avg": 10524.0,
+      "cost_usd_per_question": 0.00114,
+      "total_run_time_s": 196
+    }
+  ],
+  "free_tier_control": {
+    "what": "an attempted free-tier control: the submitted run used a free-tier key and all 15 draws above a paid one",
+    "records": 22,
+    "answered_with_a_real_trace": 17,
+    "provider_crashes": 5,
+    "outcome": "ABORTED after 22 of 50 questions on repeated provider 5xx (5 questions left with an empty trace). No accuracy is reported for it: score.py gives an absent question 0.00, so its aggregate over a partial run measures the abort, not the system. The questions it did reach are all ones that score 100% on either key, so it does not test the tier either."
+  },
+  "hidden_half": {
+    "what": "the hidden half has no gold answers, so only repeatability is measurable: re-run it and see what changes",
+    "draws": 3,
+    "questions_compared": 50,
+    "status": {
+      "mean_pairwise_agreement": 0.9733,
+      "worst_pair": 0.96,
+      "identical_in_all": 48
+    },
+    "citations": {
+      "mean_pairwise_agreement": 0.82,
+      "worst_pair": 0.78,
+      "identical_in_all": 37
+    },
+    "route": {
+      "mean_pairwise_agreement": 0.9733,
+      "worst_pair": 0.96,
+      "identical_in_all": 48
+    },
+    "answer": {
+      "mean_pairwise_agreement": 0.12,
+      "worst_pair": 0.06,
+      "identical_in_all": 1
+    }
+  }
+}
