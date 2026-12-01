@@ -2182,3 +2182,85 @@ This also puts the cheapest possible floor under the arithmetic thesis: the
 parts of an answer that come from counted rows do not move between runs at all,
 and 2ac below measures how much of a whole answer record is bit-identical
 across re-runs.
+
+### 2ac. Fifteen full re-runs: the submission is a favourable draw on three of four numbers (1 Dec)
+
+The run 2y pre-registered, done properly on the paid key: **15 independent
+full 50-question public runs of the submitted code**, same corpus, same graph,
+nothing changed between them. 750 questions, zero provider crashes, $0.84.
+
+| | submitted | mean of 15 | sd | range | submitted beats |
+|---|---|---|---|---|---|
+| accuracy | **93.9%** | 92.04% | 1.69 | 89.5-95.1 | 13 of 15 |
+| status correct | **49/50** | 47.07 | 0.70 | 46-48 | **15 of 15** |
+| citation recall | 0.900 | 0.903 | 0.015 | 0.877-0.920 | 6 of 15 |
+| citation precision | **0.945** | 0.932 | 0.013 | 0.900-0.945 | 13 of 15 |
+
+All four figures are `score.py`'s own, read from each draw's `score.json`
+rather than recomputed -- an earlier version of the analysis script averaged
+citation precision over all 50 questions and counted a question with no gold
+documents as 1.000, giving 0.927 where `score.py` says 0.945. A judge
+recomputing will run `score.py`, so `score.py`'s definition is the only one
+that may sit in a table beside the reported numbers.
+
+**This corrects 2y twice.** 2y worked from the 11 hard questions that ran in
+all six free-tier draws and concluded accuracy sat on the mean and the
+resampling cost was "about -0.8 status questions". On the full 50 the submitted
+accuracy is **+1.10 sd above the mean**, and the status cost of a re-run is
+**-1.9 questions, not -0.8**. Both errors came from generalising a subset of
+the hardest questions to the whole half, which is the same mistake as 2p's
+targets-without-controls in a third costume.
+
+**Status is the outlier and it is not comfortably luck.** 49 is +2.75 sd above
+the mean and **no draw out of 15 reached it** -- the best was 48. Two questions
+account for most of it: r2-pub-048, whose gold status is `partial`, is right in
+the submission and wrong in 14 of 15 draws; r2-pub-046 is right in the
+submission and wrong in 9 of 15. r2-pub-049 is wrong in the submission and in
+all 15, so that one is a genuine defect rather than variance.
+
+**The decision, and it is now well evidenced: the banked submission stands.**
+A fresh both-halves run is expected to cost **-1.9 accuracy points, -1.9 status
+questions and -0.013 citation precision**, for no expected gain on recall. The
+only thing it would buy is the latency figure, and 2ad shows that can be
+published without re-running. This also retires the verification pass for a
+fourth time: if the submission is not being re-run, no change to the answering
+code can ship this round at all.
+
+**What a re-run actually looks like**, which is the disclosure the README now
+carries: 2 of 15 draws reached 93.9% or better, and **3 of 15 landed below
+90.5%**. A judge who re-runs once has a real chance of seeing roughly 90%
+against our reported 93.9%, and would be right to ask about it. Better that
+the README answers the question before it is asked.
+
+### 2ad. The efficiency figure improves 4x for free, without touching the submission (1 Dec)
+
+The submitted `metrics.json` reports `latency_ms_avg` 18.2s, p50 10.0s, p95
+**47.5s**. §9 and the README already explain that most of it is
+`LLM_MIN_INTERVAL_SEC` pacing on a free-tier key and give the arithmetic to
+subtract it, which is the honest thing to do with a figure that looks bad. It
+is still a figure that looks bad, and a p95 of 47.5s invites the question.
+
+The 15 draws answer it with a measurement rather than an explanation. Same
+code, same prompts, same token counts, paid key, pacing at 0.6s:
+
+| | submitted (free tier) | 15 paid draws, mean | range |
+|---|---|---|---|
+| latency avg | 18,216 ms | **4,624 ms** | 3,445-7,721 |
+| latency p50 | 10,008 ms | **2,860 ms** | - |
+| latency p95 | 47,528 ms | **7,698 ms** | 4,790-13,780 |
+| 50-question run | 911 s | **175 s** | - |
+| llm calls / question | 2.42 | 2.43 | 2.38-2.50 |
+| cost / question | $0.00114 | $0.00112 | - |
+
+The call count and the cost are unchanged, which is the point: **the latency
+was waiting, not work, and now it is measured instead of argued.** Zero
+provider 5xx in 750 questions on the paid key, against failures in three of
+five earlier free-tier draws, is a second thing the free tier was costing us.
+
+**This is published beside the submission, not as the submission.** The answer
+files stay as they are, because 2ac prices a re-run at -1.9 accuracy points and
+-1.9 status questions and the efficiency gain does not need one: the figures
+above are reproducible from `data/results/r2/repeatability.json`, which carries
+all 15 draws' metrics, and the submitted `metrics.json` still describes the
+submitted run. A judge gets the better number and the audit trail without us
+trading 40%-weighted accuracy for a 10%-weighted latency.
