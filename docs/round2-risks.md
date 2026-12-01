@@ -1974,3 +1974,56 @@ it. Fixed in advance:
    the brief's 10% is there to catch, and having written this down first is
    what makes the disclosure worth anything.
 3. It is one draw, so it is reported as one draw, with the sd above beside it.
+
+### 2z. The citation loss is two mechanisms, and both are deterministic (1 Dec)
+
+Citation recall on the submitted public half is 0.900 and precision 0.945.
+Where the recall goes is worth knowing exactly, and the answers file already
+holds the answer -- no model, no database, no quota, 48 questions with gold
+citations:
+
+- **10 of 48 questions miss at least one gold document, 16 documents in all.**
+  The other 38 are complete.
+- **6 of 48 cite a document the key does not list.**
+
+Eleven of those 16 fall into two families, and neither is retrieval:
+
+**(a) The tally that cites one of the documents it counted -- 4 documents, all
+in r2-pub-017.** The key wants the five film articles the comparison ran over;
+the answer cites one. The code already knows the right set: `gate()` substitutes
+the retrieved set when the composer cites *nothing* and the route computed a
+tally, bounded at 25 documents so a sweep cannot trade a citation mark for a
+precision one. It does not fire here, because the composer cited one document
+rather than none. The condition is wrong -- "cited nothing" should be "cited
+fewer than the arithmetic counted over" -- and one question holds a quarter of
+the entire recall loss.
+
+**(b) The document that was weighed and rejected, and so never cited -- 7
+documents across 043, 046, 047, 048, 049, 050.** `SYN-LA28-S027`, a voice note
+from the archery stands, is missed in three separate questions; the others are
+an entry list, a venue-allocation draft and a volunteer notebook. These are the
+low-authority side of exactly the disputes the questions ask about, and the
+answers **reason over them in prose while leaving them out of the citation
+list**: 048 discusses "a venue volunteer notebook reported a stoppage of
+approximately 14 minutes" and 043 rejects "the July 27 directory entry", and
+neither cites the document it is talking about.
+
+So the citation set we build is *what the final claim rests on*, where the key
+wants *the documents the question is adjudicating between*. For a question of
+the form "does document X establish Y", X is gold whether or not it stands, and
+the authority ranking of §"Deciding what to trust" is doing its job on the
+answer and then quietly deciding the citation list too.
+
+**Both are deterministic and neither is merged.** (a) is a one-condition change
+in `gate()`; (b) is "cite what you weighed, not only what you kept", which is a
+rule over an already-written answer rather than a prompt change -- the kind 2v
+prefers, because it can be replayed over the committed answers for free. Fixing
+the 11 would take per-question recall from 0.900 to roughly 0.96, about +0.6%
+of the final score, which is comparable to the entire remaining accuracy pool.
+
+They are not merged for the reason 2y prices out: promotion needs a fresh
+both-halves run, a fresh run resamples all four graded numbers, and (b) in
+particular trades recall against precision -- the exact trade that made the
+refusal gate of 2t a net loss. Measuring it properly needs its own quota day
+and a bar written over both halves of the citation metric. Recorded here as the
+best-understood unspent point on the board.
