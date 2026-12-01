@@ -288,6 +288,16 @@
     "provider_crashes": 5,
     "outcome": "ABORTED after 22 of 50 questions on repeated provider 5xx (5 questions left with an empty trace). No accuracy is reported for it: score.py gives an absent question 0.00, so its aggregate over a partial run measures the abort, not the system. The questions it did reach are all ones that score 100% on either key, so it does not test the tier either."
   },
+  "free_tier_targeted_control": {
+    "what": "whether the submitted run's 49/50 status is a tier effect or a favourable draw: the same 15 questions that hold the gap, on the free-tier key, graded on the paid key",
+    "questions": 15,
+    "free_tier_draws": 2,
+    "free_tier_status_correct": "20/27",
+    "free_tier_status_pct": 74.1,
+    "paid_status_correct": "185/225",
+    "paid_status_pct": 82.2,
+    "conclusion": "no free-tier advantage -- if anything the free tier is worse -- so the submitted 49/50 is a favourable draw, not a serving difference"
+  },
   "hidden_half": {
     "what": "the hidden half has no gold answers, so only repeatability is measurable: re-run it and see what changes",
     "draws": 3,

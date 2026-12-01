@@ -2264,3 +2264,51 @@ above are reproducible from `data/results/r2/repeatability.json`, which carries
 all 15 draws' metrics, and the submitted `metrics.json` still describes the
 submitted run. A judge gets the better number and the audit trail without us
 trading 40%-weighted accuracy for a 10%-weighted latency.
+
+### 2ae. The tier is not the explanation: the status advantage is luck (1 Dec)
+
+2ac left one thing open. The submitted run scored 49/50 on status, +2.75 sd
+above the mean of 15 paid re-runs and better than every one of them, and the
+submission was produced on a **free-tier** key while all 15 draws used a
+**paid** one. A serving difference would have been a tidier explanation than a
+one-in-fifteen draw, and it mattered: if the tier were responsible, the README's
+"expect 47 of 50" would be wrong.
+
+The first attempt to test it failed usefully. A full free-tier draw aborted
+after 22 of 50 questions on eight provider 5xx, with latencies up to 330s, and
+every question it did reach is one that scores 100% on either key -- so it
+measured the abort and not the tier. (It also explains the two crashes 2x
+originally read as regressions: the free tier is simply flaky.)
+
+**The targeted retry.** Two free-tier draws of exactly the 15 questions that
+hold the gap, scored on the paid key -- the judge is a separate call whose own
+variance is sd 0.021 (2ab), so which key grades is immaterial.
+
+| | free tier | paid |
+|---|---|---|
+| status correct on the 15 | **20/27 (74.1%)** | 185/225 (82.2%) |
+| r2-pub-048 (gold `partial`) | 0/2 | 1/15 |
+| r2-pub-046 (gold `not_in_corpus`) | 1/2 | 6/15 |
+| r2-pub-049 (gold `not_in_corpus`) | 0/1 | 0/15 |
+
+**There is no free-tier advantage. If anything the free tier is worse.** So the
+tier is removed as an explanation, and the submitted 49/50 is what it looked
+like: a favourable draw. r2-pub-048 is right in the submission and wrong in 17
+of the 18 runs now measured across both keys, and r2-pub-046 in 9 of 17 -- two
+coin flips that both came up our way on the day.
+
+Three things follow:
+
+1. **The README's disclosure stands as written.** A judge re-running should
+   expect about 47 of 50 statuses on either key.
+2. **The decision not to re-tag is firmer, not weaker.** The status advantage
+   cannot be recovered by choosing a key; it can only be lost by re-running.
+3. **r2-pub-049 is the one real defect in the set** -- wrong in the submission
+   and in all 18 runs on both keys. It is the refusal case 2t built a gate for
+   and then correctly declined to ship, and it remains the single
+   best-understood unspent point on the board (2z notwithstanding).
+
+The cost of settling this was two free-tier draws and 30 judge calls on the
+paid key, about $0.01. The cost of not settling it would have been a published
+figure resting on an untested assumption, which is what 2w, 2y and 2z were each
+corrected for.

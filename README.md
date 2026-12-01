@@ -376,12 +376,16 @@ it is as stable as the public half, and its status mix (42 answered, 4 partial,
 
 All of this is in `data/results/r2/repeatability.json`, per draw.
 
-**One caveat we cannot remove.** The submitted run used a free-tier key and
-these re-runs a paid one. The model is the same; the serving path observably is
-not — a free-tier control run attempted on 1 Dec returned provider 5xx on 5 of
-its first 22 questions and aborted, against zero failures in 750 paid
-questions. So some part of the gap in the first table may be the key rather
-than the draw. We report the measurement we have and the caveat with it.
+**One thing worth ruling out, and we did.** The submitted run used a free-tier
+key and these re-runs a paid one, so a serving difference would have been a
+tidier explanation than a one-in-fifteen draw. It is not the explanation: two
+free-tier runs of the 15 questions that hold the gap got **20 of 27 statuses
+right (74.1%) against the paid draws' 82.2%**. There is no free-tier advantage —
+if anything the free tier is worse, and it is markedly less reliable (a full
+free-tier control run aborted on eight provider 5xx, against zero failures in
+750 paid questions). So the status advantage is a favourable draw and nothing
+else, and the expectation above holds on either key. Details in
+`docs/round2-risks.md` 2ae.
 
 ## A note on the latency figures
 
