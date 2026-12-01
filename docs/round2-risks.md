@@ -2142,3 +2142,43 @@ loops unattended.
 > expected cost of about 0.8 status questions -- a genuine trade rather than an
 > obvious one, and one to decide with the measured distribution in hand rather
 > than now.
+
+### 2ab. The judge is not the noise. The composer is. (1 Dec)
+
+Every variance figure in 2x, 2y and 2aa was measured by re-answering and
+re-scoring together, which conflates two sources: our composer writing a
+different answer, and the judge -- itself an LLM -- grading the same answer
+differently. Separating them costs 100 judge calls and about $0.015, and it
+should have been the first thing measured rather than the last.
+
+**Method.** One answers file, unchanged, scored three times.
+
+| | accuracy | total points |
+|---|---|---|
+| original scoring | 92.64% | 46.32 |
+| rescore A | 92.70% | 46.35 |
+| rescore B | 92.72% | 46.36 |
+
+**The judge agreed with itself on 48 of 50 questions exactly**, and the two it
+did not were partial-credit wobbles of 0.04-0.09 (r2-pub-020 at 0.66/0.60/0.70,
+r2-pub-024 at 0.66/0.75/0.66). **Judge-only sd is 0.021 points -- 0.04% of
+accuracy.**
+
+Set against a per-draw sd of roughly 1.2 points when the answers are
+re-generated, the grader contributes under 2% of the spread. Three
+consequences:
+
+1. **The measured variance is real.** It is our system producing different
+   answers, not a flaky scorer, so the disclosure in the README is a statement
+   about the system and not about measurement error.
+2. **Every A/B in this document was fairly measured.** A +0.35-point effect was
+   never at risk of being drowned by grading noise; it was drowned by composer
+   noise, which is a fact about the fix and not about the instrument.
+3. **A re-scored submission is stable.** If the judges re-score our submitted
+   file rather than re-running it, they should land within 0.1 points of the
+   reported 93.9%. It is re-*running* that moves the number, not re-grading.
+
+This also puts the cheapest possible floor under the arithmetic thesis: the
+parts of an answer that come from counted rows do not move between runs at all,
+and 2ac below measures how much of a whole answer record is bit-identical
+across re-runs.
