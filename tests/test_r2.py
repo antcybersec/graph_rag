@@ -1706,5 +1706,38 @@ def test_the_critic_never_sees_a_gold_answer_field():
         assert forbidden not in sent.lower(), forbidden
 
 
+def test_a_rogue_reviser_cannot_move_the_status_or_the_citations():
+    """The whole promotion bar rests on this.
+
+    A change that can only alter answer text is measurable in one metric; a
+    change that can also move status or citations has to clear accuracy,
+    honesty, citation recall *and* precision at once, and the refusal gate of
+    2026-11-29 showed what happens when a bar is written over one of four
+    (docs/round2-risks.md 2t). So the reviser is given a schema that includes
+    status and citations -- it reuses `Composed` -- and is deliberately not
+    trusted with them. Script one that returns the worst case: an abstention
+    turned confident, with an invented citation.
+    """
+    from src.r2.agent import Agent, Defect, Review
+    out = Composed(status="partial", answer="Because of X.", explanation="e",
+                   citations=["Q1"])
+    rogue = Composed(status="answered", answer="Because of X and Y and Z.",
+                     explanation="rewritten", citations=["Q1", "Q7"])
+    got, tr = _verify(out, Review(defects=[Defect(
+        kind="omitted", quote="And also Z.", why_responsive="the second reason")]),
+        rogue)
+    assert tr.tools == ["llm_check", "llm_revise"], tr.tools
+    assert got.answer == rogue.answer, got.answer
+    # ... and nothing else came across.
+    assert got.status == "partial", got.status
+    assert got.citations == ["Q1"], got.citations
+
+    # The same, downstream of the gate, which is what actually reaches the
+    # answers file: identical status and identical citations either way.
+    ev = {"route": "event_series", "notes": [], "citable": {"Q1": "a title"}}
+    agent = Agent.__new__(Agent)
+    assert Agent.gate(agent, got, ev) == Agent.gate(agent, out, ev)
+
+
 if __name__ == "__main__":
     raise SystemExit(main())
