@@ -1,7 +1,7 @@
 {
   "what": "Run-to-run spread of the submitted code. The submitted answer files are ONE run; these are independent re-runs of the same code over the same graph, to state how much a re-run moves. The submitted files are not replaced by any of them -- the rule was fixed before the runs, see docs/round2-risks.md 2y.",
   "code_version": "7cc70c72b0da1115d9993091866e53d8da1c65a7",
-  "answering_code": "src/ is byte-identical to tag r2-submission (commit aa84316) at every commit these draws spanned, and still is. What changed after the tag is documentation plus build orchestration -- build.sh, requirements-r2.txt, .gitignore and one added test -- and the answering path imports none of it. So all draws ran the submitted answering code. Verify with: git diff --stat r2-submission src/",
+  "answering_code": "The answering path is byte-identical to tag r2-submission (commit aa84316) at every commit these draws spanned, and still is. One file under src/ has changed since the tag -- src/r2/ui.py, the Streamlit demo page -- and nothing the agent imports can reach it, which tests/test_r2.py checks by walking the import graph from run.py, ask.py and agent.py. Everything else that changed is documentation plus build orchestration: build.sh, requirements-r2.txt, .gitignore and two added tests. So all draws ran the submitted answering code. Verify with: git diff --stat r2-submission src/ ':!src/r2/ui.py'",
   "draws": 15,
   "questions_per_draw": 50,
   "provider_crashes": 0,
@@ -322,5 +322,43 @@
       "worst_pair": 0.06,
       "identical_in_all": 1
     }
+  },
+  "rescore_spread": {
+    "what": "The same question asked of the GRADER instead of the system: the submitted answers_public.jsonl, unchanged, scored four times by the same judge model. rerun_spread above is re-answering; this is re-grading. Measured 2 Dec because the published claim that a re-score lands 'within 0.1 of 93.9' had been extrapolated from one of the draws and never run against the submitted file. See docs/round2-risks.md 2ah.",
+    "scorings": 4,
+    "accuracy_pct": {
+      "committed": 93.9,
+      "all": [
+        93.9,
+        93.3,
+        93.9,
+        93.5
+      ],
+      "mean": 93.65,
+      "min": 93.3,
+      "max": 93.9,
+      "sd": 0.26
+    },
+    "bit_stable_across_all_four": {
+      "fully_correct": 44,
+      "status_correct": 49,
+      "citation_recall_avg": 0.9,
+      "citation_precision_avg": 0.945
+    },
+    "questions_graded_differently": {
+      "r2-pub-041": [
+        0.8,
+        0.5,
+        0.8,
+        0.5
+      ],
+      "r2-pub-024": [
+        0.66,
+        0.66,
+        0.66,
+        0.75
+      ]
+    },
+    "reading": "93.9% is the top of the observed re-scoring range, not its middle. A judge re-grading the submitted file should expect 93.3-93.9. The committed score.json is left as scored at submission time: picking the friendlier of several scorings is the same error as picking the friendlier of several draws."
   }
 }

@@ -300,8 +300,8 @@ not because anything in Round 2 needs them.
   own text, a route whose queries returned nothing -- and prints a worklist,
   worst first. No model, no database, no quota. Round 1 needed exactly this:
   five of its hidden answers were wrong and nothing in the file said so.
-- **115 deterministic behaviours are pinned by tests** that need neither:
-  `python -m tests.test_r2` prints `115/115 checks passed` in about a second.
+- **116 deterministic behaviours are pinned by tests** that need neither:
+  `python -m tests.test_r2` prints `116/116 checks passed` in about a second.
   Measured from a fresh `git clone` of the tag with no `.env` in it and the
   Docker daemon stopped, so neither a key nor the database was reachable.
   The count is `grep -c '^def test_' tests/test_r2.py`; the runner collects
@@ -375,10 +375,23 @@ what makes this table worth reading. Every figure is `score.py`'s own, read
 from each draw's `score.json`, because that is what a judge recomputing will
 run.
 
-**The grader is not the variance.** One unchanged answers file scored three
-times gave 92.64 / 92.70 / 92.72% — the judge agreed with itself on 48 of 50
-questions, sd 0.021 points. So re-*scoring* the submitted file reproduces
-93.9% to within 0.1; it is re-*answering* that moves the number.
+**The grader is barely the variance — and the first version of this paragraph
+said so too confidently.** One unchanged answers file scored three times gave
+92.64 / 92.70 / 92.72%, sd 0.021, and that was generalised into "re-scoring the
+submitted file reproduces 93.9% to within 0.1". **That file was not this one,
+and the claim had never been run against the file it was about.** Scored on the
+submitted file four times (2 Dec): **93.9 — the committed figure — then 93.3,
+93.9, 93.5.** Mean 93.65, sd 0.26, so the honest claim is **within 0.6, not
+0.1**, and 93.9 sits at the top of the range rather than the middle of it.
+
+Everything else reproduces exactly in all four passes: 44 fully correct, 49 of
+50 statuses, citation recall 0.900, precision 0.945. The entire gap is one
+question. `r2-pub-041` grades 0.80 on two passes and 0.50 on the other two:
+our answer reaches the right verdict and the right reasoning about authority
+but omits two facts the key names, so both grades are defensible and the lower
+one is arguably the fairer. It remains true that re-*answering* moves the
+number far more than re-grading does — sd 1.69 against 0.26 — but "to within
+0.1" was an extrapolation, not a measurement.
 
 **What survives a re-run unchanged**, over all 50 questions. Both columns are
 the **re-runs only** — the submitted file is not one of the runs being compared,
@@ -526,6 +539,6 @@ src/r2/
   repro.py      a submitted answer re-answered, and whether it reproduced
   conn.py       Community Edition or Savanna, from identical code
 tests/
-  test_r2.py   115 checks on the parts that decide accuracy, honesty and repeatability
+  test_r2.py   116 checks on the parts that decide accuracy, honesty and repeatability
 build.sh run.sh ui.sh offline.sh finish.sh
 ```

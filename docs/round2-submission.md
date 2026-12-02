@@ -32,7 +32,7 @@ Or `./finish.sh`, which does all of it unattended and waits for the quota
 first.
 
 Three of those need neither a model nor a key, which is why they are worth
-running often: `tests/test_r2.py` (115 pure-function checks), `src.r2.smoke`
+running often: `tests/test_r2.py` (116 pure-function checks), `src.r2.smoke`
 (ten route cases covering all nine routes, against the live graph) and
 `src.r2.audit` (each answer
 held against the arithmetic its own record carries). The audit is the only

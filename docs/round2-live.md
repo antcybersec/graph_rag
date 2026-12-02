@@ -51,7 +51,7 @@ a second, and between them they cover repeatability, honesty and citations.
 
 | command | time | what it proves |
 |---|---|---|
-| `python -m tests.test_r2` | **1s** | 115 checks on the parts that decide accuracy, honesty and repeatability |
+| `python -m tests.test_r2` | **1s** | 116 checks on the parts that decide accuracy, honesty and repeatability |
 | `python -m src.r2.counts` | **1s** | 30,800 vertices and 48,900 edges by type — deliverable 6 |
 | `python -m src.r2.audit data/results/r2/answers_hidden.jsonl` | **<1s** | every answer held against the arithmetic its own record carries |
 | `python -m src.r2.check <questions> <answers>` | **<1s** | **exits 0 on both halves** — one answer per question, no placeholders, every trace step in the query log |
@@ -68,12 +68,12 @@ showing it:
 
 ```bash
 git clone --depth 1 <this repo> /tmp/judge && cd /tmp/judge
-python -m tests.test_r2                                    # 115/115
+python -m tests.test_r2                                    # 116/116
 python -m src.r2.check <questions_public> data/results/r2/answers_public.jsonl
 python -m src.r2.check <questions_hidden> data/results/r2/answers_hidden.jsonl
 ```
 
-Done on 29 Nov against the tagged commit: 114/114 (115/115 since 2 Dec) and rc=0 on both halves from
+Done on 29 Nov against the tagged commit: 114/114 (116/116 since 2 Dec) and rc=0 on both halves from
 a clone with no `.env`, no graph connection and no cached anything, because the
 submitted answers and their query logs are committed files and the validator
 reads only those. That is the 15% repeatability criterion tested the way a
@@ -248,10 +248,16 @@ the disclosure worth anything.
 
 Two follow-ups to have ready:
 
-- **"Is the grader the noise?"** No, and it was measured separately: one
-  unchanged answers file scored three times gave 92.64 / 92.70 / 92.72%,
-  agreement on 48 of 50, sd **0.021** points — under 2% of the per-draw spread.
-  Re-*scoring* reproduces the figure; only re-*answering* moves it.
+- **"Is the grader the noise?"** Mostly not, and give the number for *this*
+  file rather than the general one. The submitted file re-scored four times
+  reads **93.9 / 93.3 / 93.9 / 93.5** — mean 93.65, sd **0.26**, so a judge
+  re-grading it should land **93.3–93.9**, and 93.9 is the top of that range.
+  Four of the five numbers never move at all (44 fully correct, 49 statuses,
+  0.900 recall, 0.945 precision) because they are computed, not judged. The
+  whole gap is `r2-pub-041`, graded 0.80 or 0.50. Re-*answering* still moves
+  it six times further — sd 1.69 against 0.26.
+  **Do not say "reproduces to within 0.1" any more**; that was extrapolated
+  from a different file and 2 Dec measured it at 0.6.
 - **"Is the 49/50 just the paid key?"** No. The submission used a free key and
   the re-runs a paid one, so the 15 questions that hold the gap were re-run on
   the free key and graded on the paid one: free tier 74.1% statuses correct
