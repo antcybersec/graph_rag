@@ -11,7 +11,7 @@
 # `./build.sh` should not be able to fail on a C extension this code never
 # calls.
 #
-#   requirements-r2.txt    this file: the Round 2 path, pinned (83 packages)
+#   requirements-r2.txt    this file: the Round 2 path, pinned (85 packages)
 #   requirements.lock.txt  the whole repository, pinned (99 packages)
 #   requirements.txt       the direct dependencies, unpinned, for reference
 #
@@ -87,6 +87,11 @@ streamlit==1.63.0
 sympy==1.14.0
 tenacity==9.1.4
 threadpoolctl==3.6.0
+# Missing from this file until 2 Dec, which made the build fail at the chunk
+# step on every clean install: src/common/chunking.py imports tiktoken at
+# module level, and that module is imported inside load_chunks(), so no
+# top-level import of the Round 2 path reaches it. See docs/round2-risks.md 2af.
+tiktoken==0.14.0
 tokenizers==0.23.2
 toml==0.10.2
 torch==2.14.0

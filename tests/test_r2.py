@@ -1572,5 +1572,78 @@ def test_the_lock_file_covers_every_direct_dependency():
     assert not uncovered, f"direct dependencies absent from the lock: {uncovered}"
 
 
+def test_the_r2_requirements_cover_every_import_the_r2_path_makes():
+    """`build.sh` and `run.sh` install `requirements-r2.txt`, not the full lock,
+    so anything the Round 2 path imports and that file omits is a build that
+    dies on a judge's clean machine and nowhere else.
+
+    It happened: `tiktoken` was missing until 2 Dec, and the build got all the
+    way through schema, structure and evidence before `loading chunks` failed
+    with `No module named 'tiktoken'`. Nothing caught it because
+    `src/common/chunking.py` imports tiktoken at module level and `load.py`
+    imports *that* inside `load_chunks()`, so no top-level import of the Round 2
+    path ever reaches it -- and this machine has had tiktoken installed since
+    Round 1. The closure was computed from installed metadata rather than from
+    the source, which is the same mistake as trusting a figure nobody recomputed.
+
+    So: read the imports out of the source with `ast`, map each third-party
+    module to the distribution that provides it, and require the file to list
+    it. See docs/round2-risks.md 2af.
+    """
+    import ast
+    import pathlib
+    import sys
+    from importlib.metadata import packages_distributions
+
+    def norm(n: str) -> str:
+        return n.lower().replace("_", "-")
+
+    listed = set()
+    for line in pathlib.Path("requirements-r2.txt").read_text(
+            encoding="utf-8").splitlines():
+        s = line.split("#")[0].strip()
+        if s:
+            listed.add(norm(s.split("==")[0].split(">=")[0].strip()))
+    assert len(listed) >= 50, f"only {len(listed)} packages listed"
+
+    # The Round 2 path: src/r2 plus the parts of src/common it reaches. Taking
+    # all of src/common is deliberately too wide rather than too narrow -- a
+    # module in there that nothing imports costs one extra listed package, and
+    # the failure in the other direction costs the build.
+    roots = [pathlib.Path("src/r2"), pathlib.Path("src/common")]
+    modules = set()
+    for root in roots:
+        for f in sorted(root.rglob("*.py")):
+            tree = ast.parse(f.read_text(encoding="utf-8"), str(f))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    modules.update(a.name.split(".")[0] for a in node.names)
+                elif isinstance(node, ast.ImportFrom) and node.level == 0:
+                    if node.module:
+                        modules.add(node.module.split(".")[0])
+
+    third_party = sorted(m for m in modules
+                         if m not in sys.stdlib_module_names
+                         and m not in {"src", "tests"})
+    assert third_party, "no third-party imports found -- the walk is broken"
+
+    provided = packages_distributions()
+    missing, unmapped = [], []
+    for mod in third_party:
+        dists = provided.get(mod)
+        if not dists:
+            # Not installed here, so this test cannot say which distribution
+            # provides it. Report it rather than pass quietly: an import the
+            # test cannot resolve is exactly the one that breaks a clean build.
+            unmapped.append(mod)
+            continue
+        if not any(norm(d) in listed for d in dists):
+            missing.append(f"{mod} (provided by {'/'.join(sorted(dists))})")
+    assert not unmapped, (
+        f"imported but not installed, so unverifiable: {unmapped}")
+    assert not missing, f"imported by the r2 path, absent from "\
+                        f"requirements-r2.txt: {missing}"
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

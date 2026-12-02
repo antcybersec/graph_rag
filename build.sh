@@ -46,14 +46,31 @@ say "python environment"
 # dependency of the Google client, requires it) and was built and run on 3.12;
 # on a machine whose `python3` is 3.9 the install fails deep in dependency
 # resolution with a message about a version of a package nobody has heard of.
-PY="${PYTHON:-python3}"
-PY_OK=$("$PY" -c 'import sys; print(1 if sys.version_info[:2] >= (3, 10) else 0)' 2>/dev/null || echo 0)
-if [ "$PY_OK" != "1" ]; then
+new_enough() {
+  [ -n "${1:-}" ] || return 1
+  command -v "$1" >/dev/null 2>&1 || return 1
+  [ "$("$1" -c 'import sys; print(1 if sys.version_info[:2] >= (3, 10) else 0)' \
+        2>/dev/null || echo 0)" = "1" ]
+}
+
+# Naming the requirement was not enough. On a stock macOS `python3` is the
+# 3.9.6 that ships with the Command Line Tools, so the first command in the
+# README exited 1 on the machine this was developed on -- with a correct
+# message nobody should have to read. A newer interpreter is almost always
+# installed beside it under its versioned name, so look for one before
+# giving up. PYTHON= still wins, so an explicit choice is never second-guessed.
+PY=""
+for cand in "${PYTHON:-}" python3 python3.13 python3.12 python3.11 python3.10; do
+  if new_enough "$cand"; then PY="$cand"; break; fi
+done
+if [ -z "$PY" ]; then
   echo "need Python 3.10 or newer (3.12 is what this was built and run on)." >&2
-  echo "found: $("$PY" --version 2>&1 || echo "no $PY on PATH")" >&2
+  echo "found: $(python3 --version 2>&1 || echo "no python3 on PATH")" >&2
+  echo "and no python3.10+ on PATH under a versioned name." >&2
   echo "point PYTHON at a newer interpreter, e.g. PYTHON=python3.12 ./build.sh $CORPUS" >&2
   exit 1
 fi
+[ "$PY" = "python3" ] || echo "using $PY ($("$PY" --version 2>&1))"
 if [ ! -d .venv ]; then "$PY" -m venv .venv; fi
 # shellcheck disable=SC1091
 source .venv/bin/activate
@@ -102,8 +119,33 @@ say "graph $GRAPH"
 docker exec "$CONTAINER" /home/tigergraph/tigergraph/app/cmd/gsql \
   "CREATE GRAPH $GRAPH()" 2>/dev/null || echo "  (already exists)"
 
-say "schema, queries and corpus"
-python -m src.r2.load "$CORPUS"
+# `load.py` applies the schema in its default mode and installs the GSQL
+# queries in its `--skip-schema` mode, and those are the two branches of one
+# `if`. Running it the way this script used to -- always in the default mode
+# -- therefore took the branch that installs no queries, and a second run died
+# on `ADD VERTEX Document` because the vertex was already there. Both are the
+# judge's path, not a corner case: the first build and the re-run during the
+# call. So apply the schema only when it is missing, and always take the
+# `--skip-schema` pass, which is the one that installs the queries.
+say "schema"
+# Captured into a variable rather than piped into grep: `grep -q` exits on the
+# first match, gsql takes SIGPIPE for it, and under `pipefail` the whole
+# pipeline then reports 141 -- so the test said "no schema" on a graph that
+# had one, and the first run of this check walked straight back into the
+# failure it was added to prevent.
+LS_OUT="$(docker exec "$CONTAINER" /home/tigergraph/tigergraph/app/cmd/gsql \
+            "USE GRAPH $GRAPH
+LS" 2>/dev/null || true)"
+case "$LS_OUT" in
+  *"VERTEX Document("*)
+    echo "  already applied -- a re-run adds no vertex or edge type" ;;
+  *)
+    echo "  first build: applying the schema and the vector index"
+    python -m src.r2.load "$CORPUS" --skip-chunks ;;
+esac
+
+say "queries and corpus"
+python -m src.r2.load "$CORPUS" --skip-schema
 
 say "graph counts (submission deliverable 6)"
 python -m src.r2.counts

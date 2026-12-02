@@ -31,6 +31,11 @@ data/results/*
 # ...but not the rotated logs a re-run leaves behind, nor the demo page's own
 # log, which records clicking around rather than a submitted run.
 data/results/r2/*.bak
+# ...nor the timestamped copies a promote or a gate rehearsal leaves beside the
+# answer files. They are local backups of files that are themselves committed,
+# and ten untracked lines in `git status` during the judging call is noise.
+data/results/r2/*.banked-*
+data/results/r2/*.pre-gate-*
 data/results/r2/ui_querylog.jsonl
 .DS_Store
 *.log
@@ -42,6 +47,8 @@ PROGRESS.md
 
 # Presentation prep: notes to rehearse from, not part of the submission.
 docs/presentation-prep.md
+docs/presentation-prep-r2.md
+docs/submission-text-r2.md
 docs/architecture.excalidraw
 scripts/make_excalidraw.py
 
