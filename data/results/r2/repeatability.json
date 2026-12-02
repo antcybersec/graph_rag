@@ -1,7 +1,7 @@
 {
   "what": "Run-to-run spread of the submitted code. The submitted answer files are ONE run; these are independent re-runs of the same code over the same graph, to state how much a re-run moves. The submitted files are not replaced by any of them -- the rule was fixed before the runs, see docs/round2-risks.md 2y.",
   "code_version": "7cc70c72b0da1115d9993091866e53d8da1c65a7",
-  "answering_code": "src/ is byte-identical to tag r2-submission (commit aa84316) at every commit these draws spanned -- only docs changed -- so all draws ran the submitted answering code. Verify with: git diff --stat r2-submission src/",
+  "answering_code": "src/ is byte-identical to tag r2-submission (commit aa84316) at every commit these draws spanned, and still is. What changed after the tag is documentation plus build orchestration -- build.sh, requirements-r2.txt, .gitignore and one added test -- and the answering path imports none of it. So all draws ran the submitted answering code. Verify with: git diff --stat r2-submission src/",
   "draws": 15,
   "questions_per_draw": 50,
   "provider_crashes": 0,

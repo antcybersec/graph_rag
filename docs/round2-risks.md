@@ -851,6 +851,19 @@ a clean 3.12 with no C extensions. `build.sh` checks for 3.10+, reports what
 it found, and says how to point at a newer interpreter. `.python-version`
 records 3.12.
 
+> **Correction, 2 Dec — "verified" was the wrong word, and this section was
+> wrong in three places.** What had been verified was that
+> `requirements-r2.txt` *resolves*. Nobody had run `./build.sh`. Running it
+> from a fresh clone on 2 Dec: it exited 1 on this machine's `python3` 3.9
+> (the check works; the command still fails, with `python3.12` on the PATH all
+> along); a first build installed **none** of the 32 GSQL queries, because
+> `load.py` installs them only in its `--skip-schema` branch and `build.sh`
+> always took the other one; a second build died on `ADD VERTEX Document`; and
+> the closure was missing `tiktoken`, so the chunk step — the entire text layer
+> — failed on every clean install. The closure is 85 packages, not 84. All
+> fixed in `build.sh` and `requirements-r2.txt`, gated by test 115, and written
+> up in **2af** with the end-to-end verification. Nothing in `src/` changed.
+
 ## 4. Trace, log and metrics inconsistency — *up to 15%*
 
 **Cost:** the judges recompute every number in `metrics.json` from the answer
@@ -2312,3 +2325,223 @@ The cost of settling this was two free-tier draws and 30 judge calls on the
 paid key, about $0.01. The cost of not settling it would have been a published
 figure resting on an untested assumption, which is what 2w, 2y and 2z were each
 corrected for.
+
+## 2af. The documented build never worked, and nobody had run it — *2 Dec, repeatability 15%*
+
+Risk 3 is "the build fails on the judges' machine", worth up to 15%. It was
+written on 24 Nov, mitigated, and marked **"Done, and verified"**. What was
+actually verified was that `requirements-r2.txt` *resolves* on a clean 3.12.
+Nobody then typed `./build.sh`.
+
+So on the last day, with nothing left to spend on the answering path, the thing
+to do was obvious and nine days late: `git clone` the repository from the remote
+into an empty directory and run the README from the top as a judge would.
+Three defects, in the first command.
+
+**One — it exits 1 before doing anything.**
+
+```
+$ ./build.sh ~/Downloads/r2/corpus.jsonl
+need Python 3.10 or newer (3.12 is what this was built and run on).
+found: Python 3.9.6
+```
+
+Risk 3 saw this exact thing -- "a fresh venv on this machine's default
+`python3` (3.9) fails deep in dependency resolution" -- and fixed the
+*diagnosis*. The script now checks the version first and prints a correct,
+helpful message instead of failing obscurely two hundred lines later. It still
+exits 1, and `python3.12` was on the PATH the whole time, one directory along
+from the 3.9.6 that ships with the macOS Command Line Tools. `.python-version`
+says 3.12 and nothing reads it, because pyenv is not installed here.
+
+A good error message is not a working command. `build.sh` now tries `$PYTHON`,
+`python3`, then `python3.13`, `3.12`, `3.11`, `3.10`, and takes the first that
+is new enough; `PYTHON=` still wins outright, and the old message survives for
+a machine that genuinely has nothing.
+
+**Two — a first build installs no queries, and a second build cannot run at
+all.**
+
+`src/r2/load.py` applies the schema in its default mode and installs the 32
+GSQL queries in its `--skip-schema` mode, and those are the two branches of one
+`if`. `build.sh` always called the default. So:
+
+- **A first build loads the graph and installs none of the queries.** Those 32
+  installed queries are the agent's entire route to the data, so what a judge
+  gets from a clean machine is a fully loaded, unqueryable graph. It never
+  showed here because these queries have been installed on this container since
+  the day they were written.
+- **A second build dies on the schema job**, which is `ADD VERTEX Document`,
+  not `CREATE OR REPLACE`:
+
+  ```
+  Semantic Check Fails: The vertex name Document is used by another object!
+  Failed to create schema change jobs: [r2_build_schema].
+  ```
+
+  exit 1, before loading a row.
+
+The README said the opposite, in the quickstart, in bold: *"`build.sh` is safe
+to re-run: every GSQL object is `CREATE OR REPLACE` and every row is upserted
+by primary id, so a second run converges on the same graph rather than failing
+or duplicating."* The upsert half is true. The GSQL half was never true of the
+schema job -- and `queries.install` carries a comment saying it is `CREATE OR
+REPLACE` because *"plain CREATE QUERY fails on the second run, which is
+precisely the failure a judge would hit re-running build.sh"*. Whoever wrote
+that had the failure mode exactly right and left the call behind a branch the
+script never took.
+
+`build.sh` now asks the database whether the schema is there, applies it only
+when it is not, and then always takes the `--skip-schema` pass -- the one that
+installs the queries. The first version of that check was itself wrong:
+
+```sh
+if docker exec ... gsql "USE GRAPH $GRAPH
+LS" | grep -q 'VERTEX Document('; then
+```
+
+`grep -q` exits at the first match, gsql takes SIGPIPE for it, and under `set
+-o pipefail` the pipeline reports 141 -- so the test said "no schema" on a graph
+that had one and walked straight back into the failure it was added to prevent.
+Captured into a variable and matched with `case`, it works.
+
+**Three — `requirements-r2.txt` is missing `tiktoken`, so the chunk step dies
+on every clean install.**
+
+With the first two fixed, the build got through the schema, the queries, the
+structure and all 96 claims, and then:
+
+```
+loading chunks (local BGE embeddings)...
+No module named 'tiktoken'
+```
+
+`src/common/chunking.py` imports `tiktoken` at module level, `load.py` imports
+*that* inside `load_chunks()`, and so no top-level import of the Round 2 path
+ever reaches it. The file's own header says it is "the transitive closure of
+what `src/r2/` and the parts of `src/common/` it uses actually import, computed
+from the installed metadata of the virtualenv that produced the submitted
+results" -- and a closure computed from installed metadata cannot see an import
+the walk never performed. Every machine here has had tiktoken since Round 1.
+
+This is the one that would have cost the most. The text layer -- `Chunk`, the
+768-dim vectors, every `vector_search_chunks` and `chunks_containing` call --
+is loaded by exactly that step, so a judge following the README gets a graph
+with no text path and an agent that fails on every prose question.
+
+**The gate, so it cannot come back.** `tiktoken==0.14.0` is now listed, and
+test 115 reads the imports out of `src/r2/` and `src/common/` with `ast`
+(walking the whole tree, so imports inside functions count), maps each
+third-party module to the distribution that provides it, and fails if
+`requirements-r2.txt` does not list it. Removing the new line makes it fail
+with `tiktoken (provided by tiktoken)`, which is the check being verified
+against the defect rather than against its own author's intentions.
+
+**Why none of this touches `src/`.** `git diff r2-submission^{commit} main --
+src/` is still empty, so every claim resting on the answering code being the
+tagged code holds unchanged. The one-line fix that would be cleaner -- moving
+`queries.install(conn)` out of the `else` in `load.py` -- is written up here
+and deliberately not made. `build.sh`, `requirements-r2.txt`, `.gitignore` and
+one added test are the whole change.
+
+**Verified end to end, not asserted:**
+
+Everything below was run from the clean clone, with the fixes in place and no
+`PYTHON=` set, against the container the submitted answers were produced on.
+
+- **`./build.sh <corpus>` exits 0 in 17m 43s.** The load step reports `built in
+  1040s`; of that, **5m 26s is TigerGraph compiling the 32 queries** (`Query
+  installation summary: succeeded: 32, skipped: 0, failed: 0`) and almost all
+  the rest is re-embedding 16,377 chunks on-device. Worth saying out loud
+  before anyone runs it in a call.
+- **The idempotence claim is now tested rather than printed.** After that full
+  re-load, `python -m src.r2.counts` reproduces **all 33 numbers** in the
+  tagged `data/results/r2/graph_counts.json` byte-identically -- the file does
+  not even come out dirty in `git status`. Upsert-by-primary-id converges, as
+  the docstring always claimed; what did not work was ever getting to it.
+- **The closing checks run, and the one failure is the honest one.** The build
+  ends with the test suite (`114/114` in the clone, `115/115` here with the new
+  test) and `src.r2.smoke`, which returned evidence on **9 of the 10 route
+  cases**. The tenth is `evidence`, which needs one model call to select a
+  source document, and a clean clone has no key: it stops with
+  `ConfigError: GOOGLE_API_KEY is not set` and points at `./offline.sh`. So a
+  **keyless** build is complete except for the single route that cannot be
+  exercised without a model, which is exactly what the README promises.
+- **And the thing that would actually end the hackathon, checked rather than
+  assumed.** `git grep -nE 'AQ\.[A-Za-z0-9_-]{20,}|AIza[A-Za-z0-9_-]{30,}'`
+  over every tracked file returns nothing; the same pattern over
+  `git log --all -p` returns **0** matches in the whole history; and `.env` has
+  never appeared in any commit. The organisers' rule is that a leaked key is a
+  disqualification, which makes it the one risk in this document worth
+  re-verifying on the last day rather than trusting a `.gitignore` line.
+
+**What this cost and what it says.** Three defects and one self-inflicted bug
+in the fix, found in an afternoon, in the part of the repository that nine days
+of risk logging had marked done. None of them were visible from reading the
+code -- the interpreter check *is* correct, the `if/else` *is* exhaustive, and
+the requirements file *was* generated by a real tool. All three needed someone
+to type the command on a machine that was not this one. It is the same lesson
+as 2w, 2y, 2z and 2aa, which is now five for five: **the claims that failed
+this week were the ones nobody had executed.** The difference here is that the
+unexecuted claim was not a figure in a document, it was the first line of the
+README.
+
+## 2ag. 43 medal lines produce no edge, and it costs nothing — *2 Dec, measured*
+
+Found while checking a README sentence rather than looking for a bug. The
+schema docstring and the README both say "this corpus has **357 events**
+awarding two bronzes, frequently to the same nation", which is the whole
+argument for `DISCRIMINATOR(medal, recipient)` on `MEDAL_FOR`. Counted from
+the parse, it is exactly right: of 2,750 event records, 2,359 have one bronze
+line, 357 have two and 34 have none.
+
+Counted from the **graph**, it is 355. The two-event gap is the finding.
+
+**Why.** `MEDAL_FOR` runs Nation → OlympicEvent, so a medal line with no
+parsed NOC produces no edge at all. **43 lines across 17 events have no NOC**,
+because the NOC is glued to the recipient string rather than sitting in its own
+field:
+
+```
+'CANPatrick Chan, Kaetlyn Osmond, Gabrielle Daleman, Meagan Duhamel, ...'
+'CAN (4th title)'
+```
+
+They are team events, mostly: the figure skating team event at 2014, 2018 and
+2026, both 2024 volleyball tournaments, the 2010 men's curling, the 2020 judo
+mixed team, the 2012 and 2024 tennis mixed doubles. So the affected medal
+tables are short by up to 43 of about 8,536 lines -- **0.5%** -- and the
+affected events carry no individual athlete either, so they have no `WON` edge
+to lose.
+
+**What it costs: nothing measurable, and that is measured, not hoped.** Mapping
+all 17 events onto every `computed` scope and every citation in both submitted
+answer files:
+
+- **Public:** exactly one graded question is in scope. `r2-pub-007` tallies
+  medals by nation for judo at 2020 Summer, which contains
+  `Q65235579 Judo at the 2020 Summer Olympics – Mixed team` and its four
+  NOC-less lines. It **scores 1.0**, status correct, citation recall 1.0 --
+  the missing lines do not move the top nation. One other question,
+  `r2-pub-012`, cites an affected event but asks nothing that aggregates it.
+- **Hidden:** no affected event falls inside any of its 32 `computed` scopes
+  (biathlon and speed skating at 2026 Winter, taekwondo and wrestling at 2028
+  Summer, `individual gold per athlete, 2028 Summer`, the per-edition
+  competitor and nation counts, and the film tallies). The only 2026 event
+  affected is figure skating, which nothing asks about, and no affected event
+  is at 2028 at all.
+
+**Not fixed, on purpose.** The fix is in `src/r2/parse.py` -- strip a leading
+NOC token off `recipient` when the `noc` field is empty -- and it would change
+the graph, which would change what the submitted answers reproduce against.
+2ac priced a re-run at about 1.9 accuracy points and 1.9 statuses, and this
+defect is worth 0.0 on the measured set. Declining it is the same arithmetic
+that declined the verification pass and both citation fixes.
+
+**What it is worth saying anyway:** the `DISCRIMINATOR` argument stands and is
+now bounded. 357 events really do award two bronzes; 355 of them carry two
+distinct edges; the two that do not are not a discriminator failure but a
+parse failure in a different place, and the first thing a next round should do
+to the ingestion path is make a medal line with no NOC **loud** instead of
+silently edge-less. `_batched` already refuses to let a *rejected* upsert pass
+quietly; a row that was never submitted is the case it cannot see.

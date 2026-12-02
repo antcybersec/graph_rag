@@ -32,8 +32,9 @@ Or `./finish.sh`, which does all of it unattended and waits for the quota
 first.
 
 Three of those need neither a model nor a key, which is why they are worth
-running often: `tests/test_r2.py` (100 pure-function checks), `src.r2.smoke`
-(all ten route cases against the live graph) and `src.r2.audit` (each answer
+running often: `tests/test_r2.py` (115 pure-function checks), `src.r2.smoke`
+(ten route cases covering all nine routes, against the live graph) and
+`src.r2.audit` (each answer
 held against the arithmetic its own record carries). The audit is the only
 check the hidden set gets, because it ships with no answers.
 
@@ -80,9 +81,15 @@ comes back (`retryDelay`, in seconds), which is better than guessing.
 python -m src.r2.run questions_public.jsonl data/results/r2/answers_public.jsonl --resume
 ```
 
-`build.sh` takes roughly 25 minutes from cold, almost all of it embedding
-16,377 chunks on-device. It is safe to re-run: every GSQL object is
-`CREATE OR REPLACE` and every row upserts by primary id.
+`build.sh` takes **17m 43s**, measured on 2 Dec from a fresh clone: 5m 26s of
+it is TigerGraph compiling the 32 queries and almost all the rest is embedding
+16,377 chunks on-device. It is safe to re-run, and that is tested -- a full
+re-load against the built graph reproduces all 33 numbers in
+`graph_counts.json` byte for byte. Every row upserts by primary id and every
+query is `CREATE OR REPLACE`d; the schema job is `ADD VERTEX`, so it is applied
+only when the schema is missing. Three defects in this path were found and
+fixed on 2 Dec -- see `docs/round2-risks.md` 2af, and note that before it a
+first build installed none of the queries.
 
 ## Before submitting, check
 
@@ -101,7 +108,7 @@ python -m src.r2.run questions_public.jsonl data/results/r2/answers_public.jsonl
 
 - [ ] `python -m src.r2.audit` read on both files, and every line of its
       worklist either explained or fixed
-- [ ] `python -m src.r2.smoke` green on all ten routes
+- [ ] `python -m src.r2.smoke` green on all ten cases (nine routes)
 - [ ] `python -m tests.test_r2` green
 - [ ] `python -m src.r2.repro questions_public.jsonl \
       data/results/r2/answers_public.jsonl --sample 2` returns no `DIFFERENT`.

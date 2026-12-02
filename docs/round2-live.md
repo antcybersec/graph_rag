@@ -51,7 +51,7 @@ a second, and between them they cover repeatability, honesty and citations.
 
 | command | time | what it proves |
 |---|---|---|
-| `python -m tests.test_r2` | **1s** | 114 checks on the parts that decide accuracy, honesty and repeatability |
+| `python -m tests.test_r2` | **1s** | 115 checks on the parts that decide accuracy, honesty and repeatability |
 | `python -m src.r2.counts` | **1s** | 30,800 vertices and 48,900 edges by type — deliverable 6 |
 | `python -m src.r2.audit data/results/r2/answers_hidden.jsonl` | **<1s** | every answer held against the arithmetic its own record carries |
 | `python -m src.r2.check <questions> <answers>` | **<1s** | **exits 0 on both halves** — one answer per question, no placeholders, every trace step in the query log |
@@ -68,12 +68,12 @@ showing it:
 
 ```bash
 git clone --depth 1 <this repo> /tmp/judge && cd /tmp/judge
-python -m tests.test_r2                                    # 114/114
+python -m tests.test_r2                                    # 115/115
 python -m src.r2.check <questions_public> data/results/r2/answers_public.jsonl
 python -m src.r2.check <questions_hidden> data/results/r2/answers_hidden.jsonl
 ```
 
-Done on 29 Nov against the tagged commit: 114/114 and rc=0 on both halves from
+Done on 29 Nov against the tagged commit: 114/114 (115/115 since 2 Dec) and rc=0 on both halves from
 a clone with no `.env`, no graph connection and no cached anything, because the
 submitted answers and their query logs are committed files and the validator
 reads only those. That is the 15% repeatability criterion tested the way a
@@ -93,9 +93,15 @@ python -m src.r2.ask "<the judge's question>"
 python -m src.r2.ask --json "<the judge's question>"   # the record, exactly as the answer files carry it
 ```
 
-Measured on Gemini: median **16–30s** per question, and the p95 is **137–167s**
-— a slow one is a slow one, so say "this takes up to two minutes" before
-starting rather than watching silence.
+Measured on Gemini's **free tier**: median 16-30s per question, p95 137-167s.
+Most of that was the 4.5s rate-limit pacer, not work.
+
+**Since 1 Dec there is a paid key, and it changes what to say before pressing
+return.** Same code, same prompts, measured over 15 full re-runs: p50 **2.9s**
+a question, p95 **7.7s**, and a whole 50-question run in 175s against 911s. So
+a single `ask` now comes back in a few seconds. Do not promise "up to two
+minutes" any more -- it makes the system sound slower than it is. Check which
+key is in `.env` before the call and say the figure that matches it.
 
 **If the quota is gone**, the whole system runs on a local model with no key:
 
@@ -119,7 +125,10 @@ wrestling gold at 2024, Gemini and the local model both answer *Japan, 8* — an
 the local model's own explanation says it read the figure from
 `ARITHMETIC ALREADY DONE FOR YOU`, the computed block. Swap the entire language
 model and the number does not move, because the number was never the model's
-job. `computed` is present on 33 of 50 public answers and 30 of 50 hidden ones.
+job. `computed` is non-empty on **32 of 50 public answers and 32 of 50 hidden**
+ones (the key is on all 100; it is an empty list where the route computed
+nothing). Recount it with `jq 'select(.computed|length>0)' | wc -l` -- this
+file said 33 and 30 until 2 Dec.
 
 ---
 
@@ -193,11 +202,17 @@ running the repository would get a third thing. `docs/round2-risks.md` 2r.
 Still do not oversell it. Nine is a small sample and a judge who re-runs a
 different nine may see a different split; the honest framing is that no graded
 field moved in this one, not that nothing ever moves. We have the number for
-that too — across the full 100-question re-run on 28 Nov, seven answers changed
-in some way, and `docs/round2-risks.md` 2q lists every one. If their bar is
-byte equality, say plainly that we do not meet it, that the composed sentence
-is generated prose and cannot be, and that what holds still is the status, the
-figures, the citations and the route.
+that too, and since 1 Dec we have a much better version of it than the single
+28 Nov re-run that this section was written around. **Fifteen full re-runs of
+the public half and three of the hidden half** now say what holds: between any
+two runs the status agrees 97.3% of the time on both halves, the route is
+identical in every run on 46 of 50 public and 48 of 50 hidden questions, the
+`computed` arithmetic on 42 and 48, and the wording on 0 and 1. That is the
+number to quote; the 28 Nov "seven answers changed" is one draw of fifteen and
+`docs/round2-risks.md` 2q lists its seven. If their bar is byte equality, say
+plainly that we do not meet it, that the composed sentence is generated prose
+and cannot be, and that what holds is the status, the figures, the citations
+and the route — measured, in `data/results/r2/repeatability.json`.
 
 ---
 
@@ -209,6 +224,41 @@ interprets it and may only emit keys the graph just handed it. Two files in the
 repository do pattern-match on question text; both are Round 1, both carry a
 header saying they are not in the Round 2 path, and the README names all three
 itself rather than leaving them to be found by grep. Offer the grep.
+
+**"Your accuracy is one run. What happens if I run it again?"** — volunteer
+this before it is asked, because it is the strongest thing in the submission
+and it only works if we say it first.
+
+Fifteen independent re-runs of the submitted code over the same graph, 750
+questions, zero provider failures:
+
+| | submitted | 15 re-runs | submitted beats |
+|---|---|---|---|
+| accuracy | **93.9%** | 92.04% ± 1.69 (89.5-95.1) | 13 of 15 |
+| status correct | **49/50** | 47.07 ± 0.70 (46-48) | **15 of 15** |
+| citation recall | 0.900 | 0.903 ± 0.015 | 6 of 15 |
+| citation precision | **0.945** | 0.932 ± 0.014 | 13 of 15 |
+
+So: **a judge re-running should expect about 92% and 47 of 50, not 93.9 and
+49**, and three of the fifteen draws came in below 90.5%. The submission is a
+favourable draw on three of the four graded numbers and the README says so.
+The rule that the submitted files are not replaced by a better draw was written
+down before the runs (`docs/round2-risks.md` 2y), which is the part that makes
+the disclosure worth anything.
+
+Two follow-ups to have ready:
+
+- **"Is the grader the noise?"** No, and it was measured separately: one
+  unchanged answers file scored three times gave 92.64 / 92.70 / 92.72%,
+  agreement on 48 of 50, sd **0.021** points — under 2% of the per-draw spread.
+  Re-*scoring* reproduces the figure; only re-*answering* moves it.
+- **"Is the 49/50 just the paid key?"** No. The submission used a free key and
+  the re-runs a paid one, so the 15 questions that hold the gap were re-run on
+  the free key and graded on the paid one: free tier 74.1% statuses correct
+  against the paid 82.2%. No free-tier advantage, so the expectation holds on
+  either key.
+
+Per-draw figures are committed at `data/results/r2/repeatability.json`.
 
 **"What is it worst at?"** — answer this one properly, it is the question that
 builds the most credit, and the best version of the answer is the one where we
@@ -394,6 +444,12 @@ number stopped moving, and it is a measurement, not an excuse.
 - Do not re-run the submitted pair to "show it working". It costs ~250 requests
   and overwrites the artifacts that pass.
 - Do not quit Docker Desktop and expect to restart it quickly. See above.
+- Do not offer `./build.sh` as a live demonstration. It is correct now (2 Dec,
+  `docs/round2-risks.md` 2af) and it takes about half an hour: TigerGraph
+  spends 5.5 minutes compiling the 32 queries and the rest is re-embedding all
+  16,377 chunks. If a judge wants proof the graph is the submitted graph,
+  `python -m src.r2.counts` reproduces all 33 numbers in `graph_counts.json` in
+  about a second. Offer the build as something they can run afterwards.
 - Do not claim reproduction is clean. It returned 7 MATCH of 9 on 28 Nov with
   no graded field moving, which is a good result on a small sample and not a
   guarantee; quote the split and the sample size, not the best verdict in it.

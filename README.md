@@ -24,9 +24,21 @@ repository was taken with — the code defaults match that file exactly, and
 key (`GOOGLE_API_KEY` in `.env`); `./offline.sh` replays the submitted answers
 with no key and no quota.
 
-`build.sh` is safe to re-run: every GSQL object is `CREATE OR REPLACE` and
-every row is upserted by primary id, so a second run converges on the same
-graph rather than failing or duplicating.
+It needs **Python 3.10 or newer** (3.12 is what everything here was run on). It
+finds one itself — `$PYTHON`, then `python3`, then `python3.13` down to
+`python3.10` — because on a stock macOS `python3` is the 3.9.6 from the Command
+Line Tools, which is exactly where this used to stop. `PYTHON=python3.12
+./build.sh …` forces the choice.
+
+**`build.sh` is safe to re-run, and that is now tested rather than claimed.**
+Every row upserts by primary id and all 32 queries are `CREATE OR REPLACE`d and
+re-installed; the schema job is `ADD VERTEX`, so it is applied only when the
+schema is absent. A full re-load against the already-built graph reproduces
+**all 33 numbers** in `data/results/r2/graph_counts.json` byte for byte.
+Budget **about 18 minutes**: 5.5 of them are TigerGraph compiling the queries
+and the rest is re-embedding all 16,377 chunks. Until 2 Dec none of this was
+true — a first build installed no queries and a second build failed outright;
+`docs/round2-risks.md` 2af is the postmortem.
 
 ---
 
@@ -61,6 +73,15 @@ athlete's medals.
 `DISCRIMINATOR(medal, recipient)` on `MEDAL_FOR` those two collapse into one
 edge and every medal table is quietly short. The same applies to repeated
 non-consecutive terms in `HELD_OFFICE`.
+
+355 of those 357 carry two distinct edges in the built graph. The other two are
+not a discriminator failure: **43 medal lines across 17 events parse with no
+NOC** — the code is glued to the names, as in `CANPatrick Chan, Kaetlyn
+Osmond, …` — and `MEDAL_FOR` runs from `Nation`, so a line with no nation
+produces no edge at all. It is 0.5% of the medal lines, it touches exactly one
+graded question (`r2-pub-007`, which scores 1.0), and it is measured rather
+than fixed because the fix changes the graph the submitted answers reproduce
+against. `docs/round2-risks.md` 2ag has the whole mapping.
 
 **Source records become claims.** Each of the 39 LA 2028 documents is read
 once at build time into claims: who asserted what, about which fact, from
@@ -279,8 +300,12 @@ not because anything in Round 2 needs them.
   own text, a route whose queries returned nothing -- and prints a worklist,
   worst first. No model, no database, no quota. Round 1 needed exactly this:
   five of its hidden answers were wrong and nothing in the file said so.
-- **21 deterministic behaviours are pinned by tests** that need neither:
-  `python -m tests.test_r2`.
+- **115 deterministic behaviours are pinned by tests** that need neither:
+  `python -m tests.test_r2` prints `115/115 checks passed` in about a second.
+  Measured from a fresh `git clone` of the tag with no `.env` in it and the
+  Docker daemon stopped, so neither a key nor the database was reachable.
+  The count is `grep -c '^def test_' tests/test_r2.py`; the runner collects
+  them at call time, so a test that is never run cannot be counted.
 
 ### Running it with no API key at all
 
@@ -355,15 +380,23 @@ times gave 92.64 / 92.70 / 92.72% — the judge agreed with itself on 48 of 50
 questions, sd 0.021 points. So re-*scoring* the submitted file reproduces
 93.9% to within 0.1; it is re-*answering* that moves the number.
 
-**What survives a re-run unchanged**, over all 50 questions:
+**What survives a re-run unchanged**, over all 50 questions. Both columns are
+the **re-runs only** — the submitted file is not one of the runs being compared,
+on either half, which is the same convention
+`data/results/r2/repeatability.json` uses:
 
-| | public (15 runs) | hidden (4 runs) |
+| | public (15 runs) | hidden (3 runs) |
 |---|---|---|
-| status, any two runs agree | 97.3% (worst pair 92%) | 98.0% (worst 96%) |
-| citation set, any two runs agree | 87.4% (worst 76%) | 84.3% (worst 78%) |
+| status, any two runs agree | 97.3% (worst pair 92%) | 97.3% (worst 96%) |
+| citation set, any two runs agree | 87.4% (worst 76%) | 82.0% (worst 78%) |
 | route identical in every run | 46/50 | 48/50 |
 | computed arithmetic identical | 42/50 | 48/50 |
 | answer wording identical | 0/50 | 1/50 |
+
+An earlier version of this table put the submitted file into the hidden column
+and counted four runs, which read 98.0% and 84.3% — higher on both, and
+inconsistent with the public column beside it and with the committed artifact.
+Counting the re-runs alone is the stricter and the comparable number.
 
 Five questions ever change status in 15 public runs. Where `computed` differs
 it is because the planner chose a different route, not because a count came out
@@ -398,8 +431,9 @@ happens inside the call.
 The pacer is one module-global keyed by model (`src/common/llm.py:174-194`),
 so the interval is enforced before *every* call, including the first of each
 question — it is not reset per question. But the wait is only whatever is left
-of the interval, and the graph work between two questions (10-11 queries at
-100-300ms) sometimes already covers it. So the pacing inside a question's
+of the interval, and the graph work between two calls eats into it: it does not
+cover 4.5s, though, because a question's whole database bill is about 100ms
+(see the breakdown below). So the pacing inside a question's
 latency is **between `4.5s x (llm_calls_per_question - 1)` and
 `4.5s x llm_calls_per_question`** — the lower bound is what to subtract to be
 safe, and it understates how much of the figure is waiting rather than work.
@@ -424,17 +458,45 @@ free-tier run — they are not re-generated to claim the better figure,
 because a re-run would resample accuracy and status too (`docs/round2-risks.md`
 2ac). Per-draw numbers are in `data/results/r2/repeatability.json`.
 
-The TigerGraph side is not the cost: the installed queries return in 100-300ms
-each, including the substring scan over all 16,377 chunks. All 418 queries of
-the public run together account for a few seconds of the 50-question total.
+**Where the 911 seconds actually went**, summed from the `ms` on every trace
+step in `answers_public.jsonl` — so a judge recomputes it rather than taking
+it:
 
-`tigergraph_queries_per_question_avg` is a **mean of 8.36, and a median of 4**
+| | calls | total | share | median |
+|---|---|---|---|---|
+| model: `plan` | 50 | 444.9s | 48.8% | 4,287ms |
+| model: `llm_answer` | 55 | 349.0s | 38.3% | 4,862ms |
+| model: the `select_*` resolvers | 16 | 99.2s | 10.9% | ~3,200ms |
+| local embedding of the question | 6 | 12.3s | 1.4% | 201ms |
+| **every TigerGraph query** | **444** | **5.1s** | **0.6%** | **7ms** |
+
+The database is **0.6% of the measured wall clock**, and the three model stages
+are 98%. On the free tier most of those three are the 4.5s pacer rather than
+work, which is why the same code measures 4.6s a question on a paid key.
+
+The query log says the same thing on its own: across its 447 lines -- the 444
+belonging to questions plus three catalogue reads at startup -- the median call
+is 7ms, the mean 11ms, the 95th percentile 34ms and the slowest single call
+103ms, including the substring scan over all 16,377 chunks. Not one returned an
+error.
+
+An earlier version of this paragraph said the queries "return in 100-300ms
+each". That is an order of magnitude too slow -- wrong in the direction that
+undersells the database -- and exactly one of the 447 calls falls in that band.
+
+`tigergraph_queries_per_question_avg` is a **mean of 8.88, and a median of 4**
 — worth stating together, because the mean is one route. The `evidence` route
-is 9 of the 50 public questions and 52% of all queries, averaging 24 per
-question against 3.0 for `athlete` and 3.1 for `sport_games`. That is the
+is 10 of the 50 public questions and 59% of all 444 queries, averaging 26.2
+per question against 3.0 for `athlete` and 3.1 for `sport_games`. That is the
 route that cross-checks documents against each other — which claims concern
 the same slot, which supersedes which — so it is where the question count
 *should* concentrate. A question answered from one tally costs four queries.
+
+Every figure in that paragraph is the count of trace steps carrying a
+`tigergraph` field, which is what `src/r2/metrics.py:96` counts, so it
+recomputes from `answers_public.jsonl` alone. An earlier version of this
+paragraph read 8.36 / 9 questions / 52% / 24, from a run that predates the
+submitted file.
 
 ## Known risks
 
@@ -464,6 +526,6 @@ src/r2/
   repro.py      a submitted answer re-answered, and whether it reproduced
   conn.py       Community Edition or Savanna, from identical code
 tests/
-  test_r2.py   114 checks on the parts that decide accuracy, honesty and repeatability
+  test_r2.py   115 checks on the parts that decide accuracy, honesty and repeatability
 build.sh run.sh ui.sh offline.sh finish.sh
 ```
