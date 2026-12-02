@@ -1645,5 +1645,53 @@ def test_the_r2_requirements_cover_every_import_the_r2_path_makes():
                         f"requirements-r2.txt: {missing}"
 
 
+def test_the_demo_page_lists_every_installed_query_and_never_enters_the_answering_path():
+    """Two claims the page makes about itself, checked instead of trusted.
+
+    The first version of this file shipped a 31-entry catalogue against 32
+    installed queries, so the page's own chart showed a tool its own table
+    did not list. The second half is why editing the page is cheap: the
+    answering path cannot reach it, so changing it cannot change an answer.
+    """
+    import ast
+    import pathlib
+    import re
+
+    tree = ast.parse(pathlib.Path("src/r2/ui.py").read_text(encoding="utf-8"))
+    listed = None
+    for node in tree.body:
+        if isinstance(node, ast.Assign) and any(
+                isinstance(t, ast.Name) and t.id == "TOOLS" for t in node.targets):
+            listed = {k.value for k in node.value.keys}
+    assert listed, "TOOLS not found in src/r2/ui.py"
+
+    gsql = pathlib.Path("src/r2/queries.py").read_text(encoding="utf-8")
+    installed = set(re.findall(r"CREATE OR REPLACE (?:DISTRIBUTED )?QUERY (\w+)", gsql))
+    assert len(installed) > 20, f"only {len(installed)} queries found -- the scan broke"
+    assert listed == installed, (
+        f"installed but not on the page: {sorted(installed - listed)}; "
+        f"on the page but not installed: {sorted(listed - installed)}")
+
+    reached, stack = set(), ["src/r2/run.py", "src/r2/ask.py", "src/r2/agent.py"]
+    while stack:
+        rel = stack.pop()
+        if rel in reached or not pathlib.Path(rel).exists():
+            continue
+        reached.add(rel)
+        for node in ast.walk(ast.parse(pathlib.Path(rel).read_text(encoding="utf-8"))):
+            names = []
+            if isinstance(node, ast.Import):
+                names = [a.name for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                names = [node.module]
+                names += [f"{node.module}.{a.name}" for a in node.names]
+            for name in names:
+                if name.startswith("src."):
+                    stack.append(name.replace(".", "/") + ".py")
+    assert "src/r2/agent.py" in reached, "the import walk reached nothing -- it is broken"
+    assert len(reached) >= 5, f"only {len(reached)} modules reached -- the walk is broken"
+    assert "src/r2/ui.py" not in reached, "the answering path imports the demo page"
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

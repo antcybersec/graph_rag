@@ -78,6 +78,7 @@ TOOLS = {
     "person_search": "the same, for directors and politicians",
     "film_search": "a film by title, with its directors and money figures",
     "films_by_director": "every film one director made",
+    "films_with_figures": "both a budget and a gross, so a ratio is compared in code",
     "office_chain": "offices held, with predecessor and successor on each term",
     "claims_for_event": "every claim grounded to an event, winning and losing",
     "claims_by_subject": "claims whose subject could not be pinned to an event",
@@ -150,6 +151,29 @@ def graph_counts():
             data = json.loads(recorded.read_text(encoding="utf-8"))
             return data.get("vertices", {}), data.get("edges", {}), False
         return {}, {}, False
+
+
+@st.cache_data(show_spinner=False)
+def load_spread():
+    """The measured run-to-run distribution.
+
+    The submitted file is one draw and a lucky one. Reading the distribution
+    here rather than typing a number means this page cannot quietly show only
+    its best result -- see docs/round2-risks.md 2ac.
+    """
+    path = RESULTS / "repeatability.json"
+    if not path.exists():
+        return None
+    d = json.loads(path.read_text(encoding="utf-8"))
+    acc = d.get("rerun_spread", {}).get("accuracy_pct")
+    st_ = d.get("rerun_spread", {}).get("status_correct")
+    if not acc or not st_:
+        return None
+    rescore = (d.get("rescore_spread") or {}).get("accuracy_pct") or {}
+    return {"draws": d.get("draws"), "mean": acc["mean"], "sd": round(acc["sd"], 2),
+            "status_mean": st_["mean"], "status_best": st_["max"],
+            "rescorings": (d.get("rescore_spread") or {}).get("scorings"),
+            "rescore_min": rescore.get("min"), "rescore_max": rescore.get("max")}
 
 
 @st.cache_data(show_spinner=False)
@@ -452,6 +476,26 @@ else:
         s[1].metric("Fully correct", f"{score['fully_correct']}/{score['questions']}")
         s[2].metric("Correct status", f"{score['status_correct']}/{score['questions']}")
         s[3].metric("Citation recall", score.get("citation_recall_avg") or "—")
+        spread = load_spread()
+        if spread:
+            st.caption(
+                f"**These are one run, and a favourable one.** {spread['draws']} "
+                f"independent re-runs of this same code over this same graph average "
+                f"**{spread['mean']}%** (sd {spread['sd']}) and "
+                f"**{spread['status_mean']:.1f}/50** correct statuses; the best of them "
+                f"reached {spread['status_best']}/50. The submitted file is not "
+                f"replaced by a better draw -- that rule was fixed in writing before "
+                f"the draws were run. The whole distribution is in "
+                f"`data/results/r2/repeatability.json`.")
+        if spread and spread.get("rescore_min"):
+            st.caption(
+                f"**Re-grading moves it far less than re-answering.** The same "
+                f"submitted file scored {spread['rescorings']} times reads "
+                f"**{spread['rescore_min']}–{spread['rescore_max']}%** — four of the "
+                f"five numbers above never move at all, because status and citation "
+                f"overlap are computed rather than judged. {score['accuracy_pct']}% "
+                f"is the top of that range as well, and the single question "
+                f"responsible is named in `docs/round2-risks.md` 2ah.")
     elif len(answers) < 50:
         st.warning(f"Partial run on disk: **{len(answers)} of 50** answered. The free "
                    f"tier allows 500 model requests a day and a run costs about 200; "
@@ -555,8 +599,11 @@ st.subheader(f"The agent's {len(TOOLS)} tools")
 st.caption("Each one is an installed GSQL query. The agent has no other way to reach "
            "the data, which is why every database call it makes appears in the trace "
            "by name, with its parameters and the number of rows it returned.")
+# Tall enough for every row: at 380px this showed 10 of 32 behind a scrollbar,
+# so the page claimed a tool surface it then hid. The whole point of the
+# section is that the list is short enough to read.
 st.dataframe([{"installed query": k, "what it answers": v} for k, v in TOOLS.items()],
-             width="stretch", hide_index=True, height=380)
+             width="stretch", hide_index=True, height=36 * len(TOOLS) + 38)
 
 st.caption("Rule 4 of the brief forbids regexes on question wording, use of question "
            "ids, and answers built into the code. Here that is structural: no code in "
