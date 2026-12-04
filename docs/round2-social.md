@@ -14,7 +14,7 @@ So I did, and the knowledge graph was worth 2 points.
 
 Adding a graph: +2.1. Putting an agent on top of it: +30.6.
 
-The baselines got my best prompt — they import the agent's own 200-line
+The baselines got my best prompt — they import the agent's own 175-line
 composer prompt, output schema, metering and judge, so the only thing that
 differs between those rows is the retrieval. Handicap your baseline and you
 have measured your prompt, not your architecture.
@@ -42,6 +42,9 @@ shows only the friendlier of two runs isn't a comparison.
 
 Repo, answer files, query logs and the script that regenerates every number:
 https://github.com/antcybersec/graph_rag
+
+The long version, including where the per-question cost actually goes:
+https://dev.to/anant_kumar_bf65d0d3994d3/the-knowledge-graph-was-worth-two-points-taking-the-arithmetic-away-from-the-model-was-worth-24n3
 
 #TigerGraph #GraphRAG #KnowledgeGraph #RAG #AIEngineering
 
