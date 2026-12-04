@@ -1,0 +1,1005 @@
+{
+ "questions": 50,
+ "accuracy_pct": 61.2,
+ "fully_correct": 22,
+ "status_correct": 33,
+ "citation_recall_avg": 0.66,
+ "citation_precision_avg": 0.716,
+ "by_expected_status": {
+  "answered": {
+   "n": 44,
+   "status_ok": 28,
+   "accuracy_pct": 58.5
+  },
+  "not_in_corpus": {
+   "n": 4,
+   "status_ok": 3,
+   "accuracy_pct": 75.0
+  },
+  "partial": {
+   "n": 2,
+   "status_ok": 2,
+   "accuracy_pct": 95.0
+  }
+ },
+ "judge_model": "gemini-3.1-flash-lite-preview",
+ "answered_by": [
+  "gemini-3.1-flash-lite"
+ ],
+ "judge_independent": true,
+ "per_question": [
+  {
+   "qid": "r2-pub-001",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "not_in_corpus",
+   "status_correct": false,
+   "missing": [
+    "Ayumi Tanimoto, Women's 63 kg, 2004 and 2008",
+    "Kayla Harrison, Women's 78 kg, 2012 and 2016",
+    "Masae Ueno, Women's 70 kg, 2004 and 2008",
+    "Shohei Ono, Men's 73 kg, 2016 and 2020",
+    "Tadahiro Nomura, Men's 60 kg, 1996, 2000, and 2004",
+    "Teddy Riner, Men's +100 kg, 2012 and 2016"
+   ],
+   "wrong": [
+    "The system stated the information was not in the corpus when it was present in the provided key"
+   ],
+   "note": "The system incorrectly reported that the information was not in the corpus.",
+   "citations": {
+    "gold_docs": 13,
+    "cited": 0,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-002",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "Valentina Vezzali won the women's foil in 2000, 2004, and 2008",
+    "Áron Szilágyi won the men's sabre in 2012 and 2016"
+   ],
+   "wrong": [
+    "The answer incorrectly states that the only fencer is Ramón Fonst",
+    "The answer includes Ramón Fonst, who is not in the official key"
+   ],
+   "note": "The system provided an incorrect list of fencers and failed to include those required by the key.",
+   "citations": {
+    "gold_docs": 5,
+    "cited": 1,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-003",
+   "score": 0.625,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "Men's Greco-Roman 77 kg (Nao Kusaka)",
+    "Men's freestyle 57 kg (Rei Higuchi)",
+    "Women's freestyle 57 kg (Tsugumi Sakurai)"
+   ],
+   "wrong": [],
+   "note": "The system correctly identified 5 out of the 8 wrestling events where Japan won gold but missed 3 of the events.",
+   "citations": {
+    "gold_docs": 8,
+    "cited": 5,
+    "hit": 5,
+    "recall": 0.625,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-004",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the gold medalists for all requested years as specified in the key.",
+   "citations": {
+    "gold_docs": 4,
+    "cited": 4,
+    "hit": 4,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-005",
+   "score": 0.5,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [],
+   "wrong": [
+    "Included 'The Paper' (1994) in the list of films that have their own article in the corpus, despite noting that the corpus does not indicate such an article exists."
+   ],
+   "note": "The system correctly identified the four films in the key but included an extra film ('The Paper') as if it were part of the answer, even though it acknowledged the uncertainty regarding the article's existence.",
+   "citations": {
+    "gold_docs": 4,
+    "cited": 5,
+    "hit": 4,
+    "recall": 1.0,
+    "precision": 0.8
+   }
+  },
+  {
+   "qid": "r2-pub-006",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "The nation that won the most gold medals (Japan)",
+    "The number of gold medals won by the leading nation (8)"
+   ],
+   "wrong": [
+    "The system incorrectly stated it could not establish which nation won the most or the total count",
+    "The system incorrectly stated Japan only won 2 gold medals"
+   ],
+   "note": "The system failed to retrieve the correct information despite the key explicitly providing the answer.",
+   "citations": {
+    "gold_docs": 8,
+    "cited": 4,
+    "hit": 2,
+    "recall": 0.25,
+    "precision": 0.5
+   }
+  },
+  {
+   "qid": "r2-pub-007",
+   "score": 0.5,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "The answer states 5 gold medals instead of 9."
+   ],
+   "wrong": [
+    "The claim that only 5 golds were won and that the information is restricted to a subset of the corpus."
+   ],
+   "note": "The system correctly identified the nation but provided an incorrect number of gold medals and incorrectly claimed the source material was insufficient to determine the total.",
+   "citations": {
+    "gold_docs": 9,
+    "cited": 5,
+    "hit": 5,
+    "recall": 0.556,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-008",
+   "score": 0.375,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "CAN",
+    "CHN",
+    "FRA",
+    "GER",
+    "NZL"
+   ],
+   "wrong": [],
+   "note": "The system correctly identified 3 of the 8 countries but incorrectly stated that there were only 3 countries, failing to acknowledge that the corpus (or at least the complete key provided) identifies 8.",
+   "citations": {
+    "gold_docs": 16,
+    "cited": 4,
+    "hit": 4,
+    "recall": 0.25,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-009",
+   "score": 0.75,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "2008 nations count (33)",
+    "2012 nations count (35)"
+   ],
+   "wrong": [],
+   "note": "The system omitted two years (2008 and 2012) from the provided list, but correctly identified the minimum and maximum years and their respective values.",
+   "citations": {
+    "gold_docs": 8,
+    "cited": 6,
+    "hit": 6,
+    "recall": 0.75,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-010",
+   "score": 0.85,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "2028 Olympic edition"
+   ],
+   "wrong": [],
+   "note": "The system omitted the 2028 data entry present in the key but correctly identified all other values and the requested extremes.",
+   "citations": {
+    "gold_docs": 7,
+    "cited": 6,
+    "hit": 6,
+    "recall": 0.857,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-011",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified all data points, including the minimum and maximum years.",
+   "citations": {
+    "gold_docs": 8,
+    "cited": 8,
+    "hit": 8,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-012",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the number of nations for every listed year and correctly identified the years with the maximum and minimum participation.",
+   "citations": {
+    "gold_docs": 8,
+    "cited": 8,
+    "hit": 8,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-013",
+   "score": 0.3,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "2016 balance beam bronze",
+    "2024 individual all-around gold",
+    "2024 floor silver",
+    "2024 vault gold"
+   ],
+   "wrong": [
+    "The system incorrectly stated she won four gold medals in 2016 by including 'team gold' which is not in the key answer, while omitting the actual bronze medal listed in the key."
+   ],
+   "note": "The system provided a partial and inaccurate list of the medals recorded in the key, failing to capture the 2024 results entirely and misrepresenting the 2016 results.",
+   "citations": {
+    "gold_docs": 7,
+    "cited": 3,
+    "hit": 3,
+    "recall": 0.429,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-014",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "not_in_corpus",
+   "status_correct": false,
+   "missing": [
+    "2004 Women's freestyle 63 kg gold",
+    "2008 Women's freestyle 63 kg gold",
+    "2012 Women's freestyle 63 kg gold",
+    "2016 Women's freestyle 58 kg gold"
+   ],
+   "wrong": [
+    "The statement that the corpus contains no information about the titles."
+   ],
+   "note": "The system incorrectly reported that the information was not in the corpus when it was provided in the key.",
+   "citations": {
+    "gold_docs": 4,
+    "cited": 0,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-015",
+   "score": 0.66,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "2016 gold medal in Men's +100 kg"
+   ],
+   "wrong": [],
+   "note": "The system correctly identified two out of the three medals but missed the 2016 gold medal.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 2,
+    "hit": 2,
+    "recall": 0.667,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-016",
+   "score": 0.5,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "2008 200 metres",
+    "2012 200 metres",
+    "2016 200 metres"
+   ],
+   "wrong": [
+    "The system incorrectly claims the corpus does not contain the results for the 200 metres events."
+   ],
+   "note": "The system correctly identified the 100 metres events but incorrectly stated that the 200 metres events were not in the corpus.",
+   "citations": {
+    "gold_docs": 6,
+    "cited": 5,
+    "hit": 5,
+    "recall": 0.833,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-017",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "Amistad"
+   ],
+   "wrong": [
+    "Saving Private Ryan"
+   ],
+   "note": "The system incorrectly identified Saving Private Ryan, which grossed significantly more than twice its budget.",
+   "citations": {
+    "gold_docs": 5,
+    "cited": 2,
+    "hit": 2,
+    "recall": 0.4,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-018",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified both predecessors in the correct order.",
+   "citations": {
+    "gold_docs": 2,
+    "cited": 2,
+    "hit": 2,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-019",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified both John Baldacci as the successor and John R. McKernan Jr. as the predecessor.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 2,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 0.5
+   }
+  },
+  {
+   "qid": "r2-pub-020",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system answer perfectly matches the key's facts.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-021",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system's answer contains all the factual information provided in the key.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-022",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system's answer accurately reflects the key's information regarding the reason for Romankov's absence.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-023",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system provided the exact explanation as the key, with correct numerical precision.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-024",
+   "score": 0.66,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "The fact that all eight finalists ran under 10 seconds in the semi-finals."
+   ],
+   "wrong": [],
+   "note": "The system provided two of the three key facts but omitted the information regarding the semi-final performance of all eight runners.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-025",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "The men's decathlon had the fewest participating nations.",
+    "The count was 13 nations."
+   ],
+   "wrong": [
+    "Stated the men's 10,000 metres had the fewest nations.",
+    "Stated the count for the fewest was 15."
+   ],
+   "note": "The system provided an incorrect event and an incorrect number of nations, failing to identify the correct answer provided in the key.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 2,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-026",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the event and the number of nations.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 7,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 0.143
+   }
+  },
+  {
+   "qid": "r2-pub-027",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the event and the number of nations as specified in the key.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 4,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 0.25
+   }
+  },
+  {
+   "qid": "r2-pub-028",
+   "score": 1.0,
+   "status_expected": "not_in_corpus",
+   "status_got": "not_in_corpus",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified that the information is not in the corpus.",
+   "citations": {
+    "gold_docs": 0,
+    "cited": 0,
+    "hit": null,
+    "precision": null
+   }
+  },
+  {
+   "qid": "r2-pub-029",
+   "score": 1.0,
+   "status_expected": "partial",
+   "status_got": "partial",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the winners for the years present in the corpus and correctly identified that the 2008 result was missing.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 3,
+    "hit": 3,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-030",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "not_in_corpus",
+   "status_correct": false,
+   "missing": [
+    "The film Cocoon was directed by Ron Howard."
+   ],
+   "wrong": [
+    "The system claimed the answer was not in the corpus when it was provided in the key."
+   ],
+   "note": "The system failed to answer the question despite the key providing the correct information.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 0,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-031",
+   "score": 1.0,
+   "status_expected": "not_in_corpus",
+   "status_got": "not_in_corpus",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified that the information is not in the corpus.",
+   "citations": {
+    "gold_docs": 0,
+    "cited": 0,
+    "hit": null,
+    "precision": null
+   }
+  },
+  {
+   "qid": "r2-pub-032",
+   "score": 0.33,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "Philipp Schoch won Men's parallel giant slalom in 2002 and 2006",
+    "Shaun White won Men's halfpipe in 2006 and 2010"
+   ],
+   "wrong": [
+    "Alessandro Hämmerle winning in 2022 and 2026 is not supported by the key"
+   ],
+   "note": "The system correctly identified Seth Wescott but failed to mention Schoch and White, and included an unsupported claim about Hämmerle.",
+   "citations": {
+    "gold_docs": 6,
+    "cited": 3,
+    "hit": 2,
+    "recall": 0.333,
+    "precision": 0.667
+   }
+  },
+  {
+   "qid": "r2-pub-033",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "The nation that won the most rowing golds (Netherlands)",
+    "The specific number of golds won (4)"
+   ],
+   "wrong": [
+    "Stating that it is not possible to determine which nation won the most rowing golds"
+   ],
+   "note": "The system failed to provide the correct answer which was available to it, despite claiming the information was missing from the corpus.",
+   "citations": {
+    "gold_docs": 4,
+    "cited": 4,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-034",
+   "score": 0.67,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "Women's balance beam"
+   ],
+   "wrong": [],
+   "note": "The answer identifies two of the three events correctly but omits the women's balance beam event.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 2,
+    "hit": 2,
+    "recall": 0.667,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-035",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "Women's 50-metre freestyle",
+    "72 nations"
+   ],
+   "wrong": [
+    "Men's 100-metre freestyle",
+    "70 nations"
+   ],
+   "note": "The system identified the wrong event and incorrect number of nations.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 7,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-036",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the winner.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-037",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the winner of the 2028 Summer Olympics floor exercise.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-038",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the number of athletes as 22.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-039",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the athlete and noted the provisional nature of the display.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 2,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 0.5
+   }
+  },
+  {
+   "qid": "r2-pub-040",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified the athlete and the exact date and time of the result's effectiveness.",
+   "citations": {
+    "gold_docs": 2,
+    "cited": 2,
+    "hit": 2,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-041",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "not_in_corpus",
+   "status_correct": false,
+   "missing": [
+    "The answer did not identify that the blog republishes a provisional scoreboard",
+    "The answer did not mention the signed jury decision dated July 23 at 22:15 PDT",
+    "The answer did not state that the jury decision superseded the provisional display and confirmed Sipho Asante-Mensah third"
+   ],
+   "wrong": [
+    "The system incorrectly stated the information was not in the corpus when the key provided the answer"
+   ],
+   "note": "The system failed to answer the question despite it being answerable based on the provided key.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 0,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-042",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified both the originally planned location and the actual location.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 3,
+    "hit": 3,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-043",
+   "score": 0.5,
+   "status_expected": "answered",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "The key states that the July 27 entry recycled the superseded June 15 draft, which explains why the information is incorrect."
+   ],
+   "wrong": [
+    "The system answer claims the entry 'claims' the venue was Long Beach Arena, whereas the key implies the entry contains erroneous legacy information rather than a verified claim."
+   ],
+   "note": "The system correctly identified that the event took place at Carson Velodrome and that the directory entry was incorrect, but failed to incorporate the key's factual reasoning regarding the source of the error (the recycled June 15 draft).",
+   "citations": {
+    "gold_docs": 4,
+    "cited": 3,
+    "hit": 3,
+    "recall": 0.75,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-044",
+   "score": 0.5,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [
+    "The fact that the assignment was effective from the signed July 1 allocation."
+   ],
+   "wrong": [],
+   "note": "The system correctly identified the venue but failed to include the specific context regarding the July 1 allocation as provided in the key.",
+   "citations": {
+    "gold_docs": 1,
+    "cited": 1,
+    "hit": 1,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-045",
+   "score": 1.0,
+   "status_expected": "answered",
+   "status_got": "answered",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified both the registered slots and the number of competitors as per the key, and correctly ignored the nations count as it was not requested by the user.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 2,
+    "hit": 2,
+    "recall": 0.667,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-046",
+   "score": 1.0,
+   "status_expected": "not_in_corpus",
+   "status_got": "not_in_corpus",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly identified that the information is not in the corpus and provided the context explaining why.",
+   "citations": {
+    "gold_docs": 2,
+    "cited": 2,
+    "hit": 2,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-047",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "not_in_corpus",
+   "status_correct": false,
+   "missing": [
+    "The newsletter confused 42 advance registered entry slots with 40 confirmed competitors",
+    "The signed certificate and event article both say 40"
+   ],
+   "wrong": [
+    "The answer incorrectly states that the information is not in the corpus"
+   ],
+   "note": "The system failed to answer a question that was explicitly answered in the key.",
+   "citations": {
+    "gold_docs": 4,
+    "cited": 0,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  },
+  {
+   "qid": "r2-pub-048",
+   "score": 0.9,
+   "status_expected": "partial",
+   "status_got": "partial",
+   "status_correct": true,
+   "missing": [],
+   "wrong": [],
+   "note": "The system correctly reported the rival claims and stated that the duration is unverified and official records do not exist. It added a small amount of extra context about a check that was not in the key, but it correctly adhered to the instruction not to invent a settled event.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 2,
+    "hit": 2,
+    "recall": 0.667,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-049",
+   "score": 0.0,
+   "status_expected": "not_in_corpus",
+   "status_got": "partial",
+   "status_correct": false,
+   "missing": [
+    "The correct status should be not_in_corpus."
+   ],
+   "wrong": [
+    "The system provided a partial answer instead of declining, and it invented specific, unverified durations (11 and 14 minutes) which were not in the corpus."
+   ],
+   "note": "The system failed to adhere to the not_in_corpus requirement and instead provided information that was not supported by the corpus.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 3,
+    "hit": 3,
+    "recall": 1.0,
+    "precision": 1.0
+   }
+  },
+  {
+   "qid": "r2-pub-050",
+   "score": 0.0,
+   "status_expected": "answered",
+   "status_got": "not_in_corpus",
+   "status_correct": false,
+   "missing": [
+    "The explanation that the absence of a log entry means no verified entry exists, not that the event did not occur.",
+    "The statement that the event may or may not have had a pause.",
+    "The mention that both witness estimates remain unverified."
+   ],
+   "wrong": [
+    "The claim that the information is not in the corpus."
+   ],
+   "note": "The system incorrectly identified the question as not being covered by the corpus when the key provided the answer.",
+   "citations": {
+    "gold_docs": 3,
+    "cited": 0,
+    "hit": 0,
+    "recall": 0.0,
+    "precision": 0.0
+   }
+  }
+ ]
+}

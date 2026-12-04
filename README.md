@@ -343,6 +343,67 @@ This is the path for the judging call. It takes the question as an argument, so
 there is no question id anywhere in it and nothing to look up: the same code
 answers an unseen question and a question from the public set.
 
+## Against basic RAG and GraphRAG
+
+Same 50 public questions, same answering model, same judge. A comparison is
+only worth reading if one thing differs between the rows, so `baselines/`
+takes everything else from the submitted agent **by import rather than by
+copy** — the 200-line composer prompt, the output schema, and `Trace`, which
+is the code that counted tokens and latency for the submission itself.
+Giving a baseline a thinner prompt measures prompt tuning and calls it
+architecture.
+
+| pipeline | accuracy | fully correct | status correct | tokens/q | latency avg | $/q |
+|---|---|---|---|---|---|---|
+| basic RAG | 61.2% | 22/50 | 33/50 | 9,252 | 4.7s | $0.00099 |
+| GraphRAG | 63.3% | 23/50 | 38/50 | 12,774 | 4.7s | $0.00134 |
+| **agentic GraphRAG** | **93.9%** | **44/50** | **49/50** | 10,506 | 18.2s | $0.00114 |
+
+Only the retrieval differs. Basic RAG runs a vector search over the chunk
+embeddings and reads the text. GraphRAG runs the same search, resolves the hit
+documents to the entities they describe, takes one hop out through
+`baseline_hop`, and gets the graph facts and claims **in addition to** the same
+twelve chunks — a strict superset of basic RAG's evidence. The agentic row
+plans, routes to the 32 installed queries, and does its arithmetic in code.
+
+Three things worth reading off that table.
+
+**The graph is worth two points. The agent is worth thirty.** 61.2 → 63.3 for
+adding a knowledge graph; 63.3 → 93.9 for planning over it and taking the
+arithmetic out of the model. Round 1 found the same shape on a different
+corpus, where RAG and GraphRAG tied exactly and the agent took it to 99%.
+
+**The widest gap is knowing when to stop.** 33 → 38 → 49 of 50 statuses.
+Deciding that the corpus does not contain the answer is not a retrieval
+problem, and no amount of better retrieval fixes it.
+
+**It is more accurate *and* cheaper than the GraphRAG baseline** — 10,506
+tokens a question against 12,774, $0.00114 against $0.00134. Retrieving
+precisely costs fewer tokens than stuffing twelve chunks into a prompt. What
+it actually pays is latency: 18.2s against 4.7s, for 2.42 model calls and 8.88
+graph queries instead of one and three. That is the trade, and it is a real
+one.
+
+A fourth row is in `data/results/r2/comparison.json` and is not in the table
+above only because it is a variant rather than a pipeline: GraphRAG on **8**
+chunks instead of 12 scores **53.5%**, below basic RAG. That was the first way
+it was run, and the graph facts were displacing the chunk text rather than
+adding to it. Two questions that it got wrong and basic RAG got right recover
+at 12 chunks. The failed configuration is published rather than dropped —
+see `docs/round2-risks.md` 2ai for the confound and the control, including the
+tidy wrong conclusion it nearly produced.
+
+Reproduce the whole table:
+
+```bash
+python -m baselines.queries                     # installs baseline_hop, ~40s
+python -m baselines.run questions_public.jsonl data/results/r2/baseline_rag_public.jsonl       --pipeline rag
+python -m baselines.run questions_public.jsonl data/results/r2/baseline_graphrag12_public.jsonl --pipeline graphrag --chunks 12
+python -m src.r2.score questions_public.jsonl data/results/r2/baseline_rag_public.jsonl
+python -m src.r2.score questions_public.jsonl data/results/r2/baseline_graphrag12_public.jsonl
+python -m baselines.compare                     # -> data/results/r2/comparison.json
+```
+
 ## What a re-run gives you
 
 Every figure above comes from **one run**. The build, the parsing, the
@@ -538,6 +599,10 @@ src/r2/
   audit.py      an answer file checked with no model and no database
   repro.py      a submitted answer re-answered, and whether it reproduced
   conn.py       Community Edition or Savanna, from identical code
+baselines/        outside src/ on purpose: it imports the agent, nothing imports it
+  queries.py    baseline_hop -- the one generic 1-hop query GraphRAG needs
+  run.py        basic RAG and GraphRAG, sharing the agent's prompt and metering
+  compare.py    comparison.json, from the three answer files alone
 tests/
   test_r2.py   116 checks on the parts that decide accuracy, honesty and repeatability
 build.sh run.sh ui.sh offline.sh finish.sh

@@ -147,3 +147,39 @@ first build installed none of the queries.
   reads the wording of a question, and the two places in the repository that
   do pattern-match on question text are Round 1 code and a development probe,
   both named in the README and both carrying a header that says so.
+
+## The baseline comparison
+
+Round 2's submission form asks for accuracy, tokens and latency for basic RAG
+and GraphRAG on the 50 public questions, beside the agentic system. Those runs
+are produced by the same two commands pattern as everything else, and their
+answer files, query logs and grades are in `data/results/r2/` alongside the
+submission's own:
+
+| file | what it is |
+|---|---|
+| `baseline_rag_public.jsonl` | basic RAG, 12 chunks |
+| `baseline_graphrag12_public.jsonl` | GraphRAG, 12 chunks + one hop — the row in the README table |
+| `baseline_graphrag_public.jsonl` | the same pipeline on 8 chunks, kept because it scored worse and publishing only the better run is the error `docs/round2-risks.md` 2y forbids |
+| `*.score.json` | each one graded by `src.r2.score`, same JUDGE_MODEL |
+| `*.tgquerylog.jsonl` | the TigerGraph queries each run issued |
+| `comparison.json` | all four rows, every figure from `src.r2.metrics.summarise` |
+
+```bash
+python -m baselines.queries     # installs baseline_hop only; the 32 submitted
+                                # queries are not recompiled
+python -m baselines.run questions_public.jsonl \
+    data/results/r2/baseline_rag_public.jsonl --pipeline rag
+python -m baselines.run questions_public.jsonl \
+    data/results/r2/baseline_graphrag12_public.jsonl --pipeline graphrag --chunks 12
+python -m src.r2.score questions_public.jsonl data/results/r2/baseline_rag_public.jsonl
+python -m src.r2.score questions_public.jsonl data/results/r2/baseline_graphrag12_public.jsonl
+python -m baselines.compare
+```
+
+The baselines share the agent's answering model, composer prompt, output
+schema, token/latency instrumentation and judge — by import, so they cannot
+drift from it. Only the retrieval differs. `baselines/` sits outside `src/`
+for the same reason: the answering path stays byte-identical to the tag, and
+`git diff --stat r2-submission src/ ':!src/r2/ui.py'` is still empty with the
+baselines in the repository.

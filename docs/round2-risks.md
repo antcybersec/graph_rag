@@ -2622,3 +2622,79 @@ overstating -- on the one weight where overstating is itself the thing being
 measured. Volunteering 93.3-93.9 with the responsible question named costs 0.6
 points of headline and buys the 10% honesty weight outright.
 
+
+## 2ai. The baselines, and the confound I nearly published — *4 Dec, accuracy 40% + honesty 10%*
+
+Round 2's submission form asks for accuracy, tokens and latency for basic RAG
+and GraphRAG on the 50 public questions, beside the agentic system. Nothing in
+this repository had them: `docs/blog-post.md` compares six pipelines, but on
+Round 1's corpus, Round 1's 100 questions and exact-match scoring. None of
+those numbers transfer.
+
+**The design.** A three-way comparison is only worth reading if one thing
+differs between the rows, so `baselines/` shares everything with the submitted
+agent by import rather than by copy: the answering model, the 200-line
+`COMPOSER_SYSTEM` prompt, the `Composed` output schema, `Trace` for counting
+tokens and latency, and `src/r2/score.py` for grading. Handing the baselines a
+thinner prompt would have measured prompt tuning and called it architecture.
+Only the retrieval differs:
+
+| | evidence the model sees |
+|---|---|
+| basic RAG | vector search over chunk embeddings -> chunk text |
+| GraphRAG | the same search -> the entities those documents describe -> one hop out (`baseline_hop`) -> graph facts and claims, **plus** the chunk text |
+| agentic | plan, route, 32 installed queries, arithmetic done in code |
+
+Nothing under `src/` changed: the package sits outside it, imports it, and is
+never imported by it, so `git diff --stat r2-submission src/ ':!src/r2/ui.py'`
+is still empty.
+
+**The first result, and why it was wrong.** GraphRAG came in at 53.5% against
+basic RAG's 61.2% -- *below* the baseline it was supposed to improve on, worse
+on 15 questions and better on 3. There was a tidy story ready for it, and it
+was this project's own thesis: one-hop facts hand the model an argmax to
+perform, the model performs it badly, and the agentic system wins because the
+arithmetic leaves the model. Two questions appeared to show exactly that.
+`r2-pub-027` ("which shooting event had the fewest nations") scored 1.0 under
+basic RAG and 0.0 under GraphRAG, which had every event's `nations=` count in
+front of it and still answered "Mixed skeet team, 13 nations".
+
+The story was wrong, and the giveaway was in the configuration rather than in
+the data: basic RAG retrieved 12 chunks and GraphRAG retrieved 8, because the
+graph facts were taking the rest of the budget. The graph had not misled the
+model. The graph had **displaced the text**.
+
+**The control.** GraphRAG re-run at 12 chunks -- the same budget basic RAG
+gets, making its evidence a strict superset of basic RAG's:
+
+| pipeline | accuracy | fully correct | status correct | tokens/q | latency avg |
+|---|---|---|---|---|---|
+| basic RAG | 61.2% | 22/50 | 33/50 | 9,252 | 4.7s |
+| GraphRAG (8 chunks) | 53.5% | 18/50 | 34/50 | 9,441 | 4.7s |
+| **GraphRAG (12 chunks)** | **63.3%** | 23/50 | 38/50 | 12,774 | 4.7s |
+| agentic GraphRAG | 93.9% | 44/50 | 49/50 | 10,506 | 18.2s |
+
+Both example questions recover at 12 chunks: `r2-pub-027` and `r2-pub-046` go
+0.0 -> 1.0. At equal budget GraphRAG is worse than basic RAG on 3 questions and
+better on 7, which is the small positive effect you would expect, not a
+reversal. The 53.5% row is kept in `comparison.json` rather than deleted,
+because a comparison that shows only the friendlier of two runs is the same
+error as 2y and 2ah.
+
+**What the numbers actually say.**
+
+- The graph by itself is worth about **two points** (61.2 -> 63.3). The agent
+  on top of the graph is worth **thirty** (63.3 -> 93.9). Round 1 found the
+  same shape: RAG and GraphRAG tied at 67% and the agent took it to 99%.
+- Status is where the gap is widest: 33 -> 38 -> **49 of 50**. Knowing when the
+  corpus is silent is not a retrieval problem.
+- **The agentic system is cheaper than the GraphRAG baseline**: 10,506 tokens
+  a question against 12,774, and $0.00114 against $0.00134. Retrieving
+  precisely costs fewer tokens than stuffing twelve chunks into the prompt. It
+  pays for that in latency -- 18.2s against 4.7s -- and that is the real trade,
+  not tokens and not cost.
+- Evidence budget is a bigger lever on the baselines than architecture is:
+  moving GraphRAG from 8 chunks to 12 moved it 9.8 points, nearly five times
+  what adding the graph was worth.
+
+Cost of the three runs and three scorings: about $0.12.
