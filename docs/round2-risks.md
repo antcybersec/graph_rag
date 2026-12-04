@@ -2698,3 +2698,91 @@ error as 2y and 2ah.
   what adding the graph was worth.
 
 Cost of the three runs and three scorings: about $0.12.
+
+## 2aj. The cost decomposition runs the other way from the accuracy one — *4 Dec, efficiency 10% + live judging 15%*
+
+A reviewer on the Round 1 post made the sharpest criticism this project has
+received, and it was not about accuracy. Paraphrased:
+
+> The 29-versus-3 split is an *accuracy* decomposition, and the cost
+> decomposition runs the other way. The graph layer is paid once at ingestion
+> and amortised across every question; the generative planner is charged on
+> every one of them. So the typed-selection swap is the change that compounds
+> with query volume, and the points the agentic architecture bought are the
+> ones being paid for on every single request. The number to put next to the
+> 99% is what share of real questions falls outside the typed schema — those
+> 100 were enumerated in advance, and the planner's value lives in the ones
+> you did not write down.
+
+Both halves are testable on Round 2's data, and neither had been tested.
+
+### What is paid once
+
+| one-time, at ingestion | model calls |
+|---|---|
+| parsing the corpus into records | 0 — deterministic |
+| 16,377 chunk embeddings | 0 — on-device BGE, `EMBED_PROVIDER=local` |
+| schema, 32 queries, 30,800 vertices, 48,900 edges | 0 |
+| claim extraction from the 39 source records | **39**, and the cache ships in the repository (`data/results/r2_claims_cache.json`, 39 entries, 96 claims) |
+
+So a judge rebuilding this graph from a clean clone spends **zero model calls
+on ingestion**. The amortised term the criticism assumes is real in Round 1
+and is approximately nil here.
+
+### What is paid every time
+
+Measured across all 100 answered questions, from the traces in the submitted
+files:
+
+| stage | calls/q | tokens/q | share of tokens | ms/q | share of latency |
+|---|---|---|---|---|---|
+| `llm_answer` (compose) | 1.10 | 7,404 | 72.3% | 9,704 | 47.4% |
+| **`plan` (the generative planner)** | **1.00** | **1,914** | **18.7%** | **8,450** | **41.3%** |
+| `select_*` (source, series, nation) | 0.32 | 918 | 8.9% | 1,971 | 9.6% |
+| every TigerGraph query | 8.6 | 0 | 0% | 319 | 1.6% |
+
+The criticism is **correct, and larger than it was stated**. The generative
+planner runs on every question, costs a fifth of the tokens and **41% of the
+wall clock**, and the graph it plans over is nearly free — 319ms a question
+across 8.6 installed queries, 1.6% of the time. The expensive part of this
+system is not the database. It is the two model calls wrapped around it.
+
+Round 1 measured that the planner can be replaced by typed selection at
+unchanged accuracy (13s -> 1.7s, zero generation calls). **That swap has not
+been measured on Round 2's corpus and nothing here claims it would hold** —
+Round 2's questions carry a status judgement that Round 1's did not, and that
+judgement is made in the composer, not the planner. What can be said is the
+size of the prize: removing the plan call removes 18.7% of the tokens and
+41.3% of the latency, and the number to beat is 49/50 statuses.
+
+### What share of questions falls outside the typed schema
+
+Round 2 answers the harder half of the criticism better than Round 1 could,
+because **the hidden 50 were not enumerated by us**. They were written by the
+organisers, never seen before the run, and never used to shape a route.
+
+| | public 50 | hidden 50 |
+|---|---|---|
+| `event_series` | 17 | 24 |
+| `evidence` | 10 | 11 |
+| `sport_games` | 9 | 4 |
+| `athlete` | 5 | 4 |
+| `film` | 4 | 2 |
+| `repeat_champions` | 3 | 2 |
+| `office` | 2 | 2 |
+| `multi_medal_games` | 0 | 1 |
+| **fell outside the schema** | **0** | **0** |
+
+The honest reading, with two caveats stated rather than waited for. First, the
+routes are broad — `event_series` takes 41 of the 100 and `evidence` is the
+general claims route — so "0 outside the schema" means the planner always
+found a route it could use, not that every route was a tight fit. Second,
+these 100 questions come from one corpus with one shape; a question needing a
+join this schema does not hold would have nowhere to land, and the system has
+no measured behaviour for that case because no such question was asked.
+
+What *is* measured: the schema covered 50 questions written by someone else,
+with no fallback path taken, and the system's accuracy on the half it had seen
+and the half it had not is close enough that the public figure is not obviously
+flattered — 42 of the hidden 50 answered against 45 of the public 50, with the
+same 2.42 model calls a question.

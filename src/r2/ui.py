@@ -177,6 +177,30 @@ def load_spread():
 
 
 @st.cache_data(show_spinner=False)
+def load_comparison():
+    """The three-way comparison, read from the file the runs produced.
+
+    Typing these numbers into the page would let them drift from the answer
+    files the moment either is re-run. Reading comparison.json means the page
+    cannot show a figure that `python -m baselines.compare` does not.
+    """
+    path = RESULTS / "comparison.json"
+    if not path.exists():
+        return None
+    d = json.loads(path.read_text(encoding="utf-8"))
+    pipelines = d.get("pipelines") or {}
+    order = [("basic_rag", "basic RAG"), ("graphrag", "GraphRAG"),
+             ("agentic_graphrag", "agentic GraphRAG")]
+    rows = []
+    for key, label in order:
+        r = pipelines.get(key)
+        if not r:
+            return None
+        rows.append({"key": key, "label": label, **r})
+    return {"rows": rows, "variant": pipelines.get("graphrag_8_chunks")}
+
+
+@st.cache_data(show_spinner=False)
 def load_run():
     answers = []
     path = RESULTS / "answers_public.jsonl"
@@ -545,6 +569,74 @@ else:
                     st.markdown(f"**Missed.** {'; '.join(s['missing'])}")
                 if s.get("wrong"):
                     st.markdown(f"**Wrong.** {'; '.join(s['wrong'])}")
+
+st.divider()
+
+# --- the baselines ---------------------------------------------------------
+SHORT_RETRIEVAL = {
+    "basic_rag": "chunk text only",
+    "graphrag": "the same 12 chunks + one hop of graph facts",
+    "agentic_graphrag": "planned queries, arithmetic done in code",
+}
+st.subheader("Against basic RAG and GraphRAG")
+cmp = load_comparison()
+if not cmp:
+    st.caption("comparison.json has not been built yet "
+               "-- run `python -m baselines.compare`.")
+else:
+    st.caption("The same 50 questions, the same answering model, the same judge. The "
+               "baselines import this agent's own composer prompt, output schema and "
+               "token metering rather than reimplementing them, so the only thing that "
+               "differs between these rows is the retrieval. A baseline handed a "
+               "thinner prompt would measure prompt tuning and call it architecture.")
+    b1, b2 = st.columns(2)
+    with b1:
+        st.plotly_chart(bar_simple([r["label"] for r in cmp["rows"]],
+                                   [r["accuracy_pct"] for r in cmp["rows"]],
+                                   "accuracy, % (fact-by-fact partial credit)",
+                                   fmt="{:,.1f}%", colour=GREEN),
+                        use_container_width=True)
+    with b2:
+        st.plotly_chart(bar_simple([r["label"] for r in cmp["rows"]],
+                                   [r["status_correct"] for r in cmp["rows"]],
+                                   "statuses right, of 50", fmt="{:,.0f}", colour=BLUE),
+                        use_container_width=True)
+    st.dataframe([{"pipeline": r["label"],
+                   "accuracy %": r["accuracy_pct"],
+                   "fully correct": f'{r["fully_correct"]}/50',
+                   "statuses right": f'{r["status_correct"]}/50',
+                   "tokens / question": f'{r["tokens_per_question_avg"]:,.0f}',
+                   "latency avg": f'{r["latency_ms_avg"] / 1000:.1f}s',
+                   "$ / question": f'${r["cost_usd_per_question"]:.5f}',
+                   # The full sentence from comparison.json is too long for the
+                   # column and was being cut off at the right edge, which is how
+                   # the tools table hid 22 of its 32 rows. Short label here, the
+                   # long one is in the file and in the caption below.
+                   "what it retrieves": SHORT_RETRIEVAL[r["key"]]} for r in cmp["rows"]],
+                 width="stretch", hide_index=True)
+
+    gap_graph = round(cmp["rows"][1]["accuracy_pct"] - cmp["rows"][0]["accuracy_pct"], 1)
+    gap_agent = round(cmp["rows"][2]["accuracy_pct"] - cmp["rows"][1]["accuracy_pct"], 1)
+    g1, g2, g3 = st.columns(3)
+    g1.metric("Adding a knowledge graph", f"+{gap_graph} points")
+    g2.metric("Adding the agent on top", f"+{gap_agent} points")
+    g3.metric("Tokens vs the GraphRAG baseline",
+              f'{cmp["rows"][2]["tokens_per_question_avg"] - cmp["rows"][1]["tokens_per_question_avg"]:+,.0f}')
+    st.caption(f"**The graph is worth {gap_graph} points. Taking the arithmetic out of "
+               f"the model is worth {gap_agent}.** The widest gap is status -- knowing "
+               f"the corpus is silent is not a retrieval problem, and no amount of "
+               f"better retrieval fixes it. The agentic row is also *cheaper in tokens* "
+               f"than the GraphRAG baseline, because retrieving precisely costs less "
+               f"than stuffing twelve chunks into a prompt. What it pays is latency.")
+    if cmp["variant"]:
+        v = cmp["variant"]
+        st.caption(f"**A run that scored worse is published here too.** GraphRAG was "
+                   f"first given 8 chunks instead of 12 and scored "
+                   f"**{v['accuracy_pct']}%** -- below basic RAG -- because the graph "
+                   f"facts were displacing the chunk text rather than adding to it. "
+                   f"Two questions it got wrong recover at 12 chunks. Showing only the "
+                   f"friendlier of two runs is the error this page exists to avoid; "
+                   f"the confound and the control are in docs/round2-risks.md 2ai.")
 
 st.divider()
 

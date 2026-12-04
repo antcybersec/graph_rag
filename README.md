@@ -404,6 +404,37 @@ python -m src.r2.score questions_public.jsonl data/results/r2/baseline_graphrag1
 python -m baselines.compare                     # -> data/results/r2/comparison.json
 ```
 
+### Where the per-question cost actually goes
+
+A reviewer on the Round 1 write-up pointed out that the accuracy decomposition
+and the cost decomposition run in opposite directions: the graph is paid once
+and amortised, the planner is charged on every request. That is right, and on
+this corpus it is bigger than it sounds. Measured across all 100 answered
+questions, from the traces in the submitted files:
+
+| stage | calls/q | tokens/q | share of tokens | ms/q | share of latency |
+|---|---|---|---|---|---|
+| compose the answer | 1.10 | 7,404 | 72.3% | 9,704 | 47.4% |
+| **plan the retrieval** | 1.00 | 1,914 | 18.7% | 8,450 | **41.3%** |
+| typed selection | 0.32 | 918 | 8.9% | 1,971 | 9.6% |
+| all 8.6 TigerGraph queries | — | 0 | 0% | **319** | **1.6%** |
+
+**The database is not the cost.** 319 milliseconds a question buys 8.6
+installed queries; the two model calls wrapped around them buy the other 98%.
+And ingestion is free in the same sense: parsing is deterministic, the 16,377
+embeddings are computed on-device, and the only model calls in the whole build
+are 39 claim extractions whose cache ships in the repository — so rebuilding
+this graph from a clean clone costs **zero** model calls.
+
+Round 1 measured that a generative planner can be swapped for typed selection
+at unchanged accuracy. That has **not** been measured here and this repo does
+not claim it transfers — Round 2 questions carry a status judgement Round 1's
+did not, and that judgement is made in the composer. But the prize is sized:
+18.7% of tokens and 41.3% of latency, against a number to beat of 49/50
+statuses. See `docs/round2-risks.md` 2aj, which also reports how many
+questions fell outside the typed schema — including on the hidden 50, which
+were written by the organisers and which this system had never seen.
+
 ## What a re-run gives you
 
 Every figure above comes from **one run**. The build, the parsing, the
