@@ -2701,8 +2701,10 @@ Cost of the three runs and three scorings: about $0.12.
 
 ## 2aj. The cost decomposition runs the other way from the accuracy one — *4 Dec, efficiency 10% + live judging 15%*
 
-A reviewer on the Round 1 post made the sharpest criticism this project has
-received, and it was not about accuracy. Paraphrased:
+A reader left a comment on the Round 1 write-up -- not a judge, not anyone
+connected to the hackathon, just someone who read it -- making the sharpest
+criticism this project has received, and it was not about accuracy.
+Paraphrased:
 
 > The 29-versus-3 split is an *accuracy* decomposition, and the cost
 > decomposition runs the other way. The graph layer is paid once at ingestion

@@ -406,8 +406,8 @@ python -m baselines.compare                     # -> data/results/r2/comparison.
 
 ### Where the per-question cost actually goes
 
-A reviewer on the Round 1 write-up pointed out that the accuracy decomposition
-and the cost decomposition run in opposite directions: the graph is paid once
+Someone who read the Round 1 write-up left a comment pointing out that the
+accuracy decomposition and the cost decomposition run in opposite directions: the graph is paid once
 and amortised, the planner is charged on every request. That is right, and on
 this corpus it is bigger than it sounds. Measured across all 100 answered
 questions, from the traces in the submitted files:
