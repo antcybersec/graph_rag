@@ -61,3 +61,6 @@ docs/round2-plan.md
 # a scratch log from one-off questions, not a deliverable
 data/results/r2/ask_querylog.jsonl
 docs/demo-video-r2.md
+
+# the slide deck for the demo video -- local only
+docs/round2-deck.pptx
